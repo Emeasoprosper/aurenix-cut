@@ -1,0 +1,9 @@
+android 16
+/dev/block/dm-55 5.8G 779M  4.9G  14% /data/user/0
+files ['Downloads', 'Images', 'Audio', 'Videos', 'Files in Downloads', 'List view', 'Show roots', 'Downloads', 'Search', 'More options', 'No items']
+tapped False
+0 ['Downloads', 'Images', 'Audio', 'Videos', 'Files in Downloads', 'List view', 'Show roots', 'Downloads', 'Search', 'More options', 'No items']
+1 ['Downloads', 'Images', 'Audio', 'Videos', 'Files in Downloads', 'List view', 'Show roots', 'Downloads', 'Search', 'More options', 'No items']
+2 ['Downloads', 'Images', 'Audio', 'Videos', 'Files in Downloads', 'List view', 'Show roots', 'Downloads', 'Search', 'More options', 'No items']
+3 ['Downloads', 'Images', 'Audio', 'Videos', 'Files in Downloads', 'List view', 'Show roots', 'Downloads', 'Search', 'More options', 'No items']
+installed: 
