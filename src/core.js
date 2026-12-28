@@ -1,0 +1,112 @@
+// Project model, keyframes, easing, safe expressions, animation presets, storage.
+export const uid = () => Math.random().toString(36).slice(2, 10);
+export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const DEF = { x: 0, y: 0, scale: 100, sx: 100, sy: 100, rot: 0, rx: 0, ry: 0, z: 0, ax: 0, ay: 0, op: 100, vol: 100, rad: 0,
+ bri: 0, con: 0, sat: 0, exp: 0, temp: 0, tint: 0, hue: 0, hi: 0, sh: 0, fade: 0, vib: 0, sr: 0, sg: 0, sb: 0, hr: 0, hg: 0, hb: 0, sharp: 0, vig: 0, grain: 0, fs: 100,
+ mx: 0, my: 0, mw: 60, mh: 60, mr: 0, mf: 5, trim: 100, reveal: 100 };
+const bz = (x1, y1, x2, y2) => x => { let u = x; for (let i = 0; i < 8; i++) { const v = 1 - u, X = 3 * v * v * u * x1 + 3 * v * u * u * x2 + u * u * u - x, d = 3 * v * v * x1 + 6 * v * u * (x2 - x1) + 3 * u * u * (1 - x2); if (Math.abs(X) < 1e-4 || !d) break; u = clamp(u - X / d, 0, 1); } const v = 1 - u; return 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u; };
+const bounce = x => { const n = 7.5625, d = 2.75; return x < 1 / d ? n * x * x : x < 2 / d ? n * (x -= 1.5 / d) * x + .75 : x < 2.5 / d ? n * (x -= 2.25 / d) * x + .9375 : n * (x -= 2.625 / d) * x + .984375; };
+export const EASE = { linear: x => x, ease: bz(.33, 0, .67, 1), in: bz(.55, 0, 1, .45), out: bz(0, .55, .45, 1), snap: bz(.9, 0, .1, 1), over: bz(.34, 1.56, .64, 1), bounce, elastic: x => x <= 0 ? 0 : x >= 1 ? 1 : 2 ** (-10 * x) * Math.sin((x * 10 - .75) * 2.0944) + 1, hold: x => x < 1 ? 0 : 1 };
+export const EASE_LABEL = { linear: 'Linear', ease: 'Easy ease', in: 'Ease in', out: 'Ease out', snap: 'Snappy', over: 'Overshoot', bounce: 'Bounce', elastic: 'Elastic', hold: 'Hold' };
+const easef = e => Array.isArray(e) ? bz(...e) : EASE[e] || EASE.linear;
+export function kfAt(ks, t) {
+ if (t <= ks[0][0]) return ks[0][1]; const n = ks.length; if (t >= ks[n - 1][0]) return ks[n - 1][1];
+ let i = 0; while (ks[i + 1][0] <= t) i++; const [a, v, e] = ks[i], [b, w] = ks[i + 1]; return v + (w - v) * easef(e)((t - a) / (b - a));
+}
+// ---- expressions: a tiny parser, so a shared project can never run code ----
+const h = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+export const noise1 = x => { const i = Math.floor(x), f = x - i, k = f * f * (3 - 2 * f); return (h(i) + (h(i + 1) - h(i)) * k) * 2 - 1; };
+const FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, abs: Math.abs, min: Math.min, max: Math.max, floor: Math.floor, round: Math.round, sqrt: Math.sqrt, pow: Math.pow, sign: Math.sign, clamp, mod: (a, b) => a - b * Math.floor(a / b), random: (a = 1, b) => 0 };
+const cache = new Map();
+export function compile(src) {
+ if (cache.has(src)) return cache.get(src);
+ const tk = src.match(/\d*\.?\d+|[a-zA-Z_]\w*|[-+*/%^(),]|\S/g) || []; let i = 0;
+ const peek = () => tk[i], eat = x => { if (tk[i] !== x) throw new Error(`Expected ${x}`); i++; };
+ const atom = () => {
+  const k = tk[i++]; if (k === undefined) throw new Error('Unfinished expression');
+  if (k === '(') { const e = add(); eat(')'); return e; } if (k === '-') { const e = pw(); return c => -e(c); }
+  if (/^[\d.]/.test(k)) { const n = +k; return () => n; }
+  if (/^[a-z]/i.test(k)) {
+   if (peek() === '(') { i++; const a = []; if (peek() !== ')') { a.push(add()); while (peek() === ',') { i++; a.push(add()); } } eat(')');
+    if (k === 'wiggle') return c => c.value + noise1(c.time * a[0](c) + c.seed) * a[1](c);
+    if (k === 'loopOut') return c => c.loop(0); if (k === 'pingpong') return c => c.loop(1);
+    if (k === 'linear' || k === 'ease') return c => { const [t, t1, t2, v1, v2] = a.map(f => f(c)), p = clamp((t - t1) / (t2 - t1 || 1), 0, 1); return v1 + (v2 - v1) * (k === 'ease' ? EASE.ease(p) : p); };
+    if (k === 'random') return c => h(Math.floor(c.time * 30) + c.seed) * (a[0] ? a[0](c) : 1);
+    if (!Object.hasOwn(FN, k)) throw new Error(`Unknown function ${k}`); const f = FN[k]; return c => f(...a.map(x => x(c))); }
+   if (!['time', 'value', 'index', 'dur', 'pi', 'beat'].includes(k)) throw new Error(`Unknown word ${k}`); return c => c[k];
+  }
+  throw new Error(`Unexpected ${k}`);
+ };
+ const pw = () => { const a = atom(); if (peek() === '^') { i++; const b = pw(); return c => a(c) ** b(c); } return a; };
+ const mul = () => { let a = pw(); while ('*/%'.includes(peek() || '#')) { const o = tk[i++], l = a, r = pw(); a = o === '*' ? c => l(c) * r(c) : o === '/' ? c => l(c) / (r(c) || 1e-9) : c => l(c) % r(c); } return a; };
+ const add = () => { let a = mul(); while ('+-'.includes(peek() || '#')) { const o = tk[i++], l = a, r = mul(); a = o === '+' ? c => l(c) + r(c) : c => l(c) - r(c); } return a; };
+ const e = add(); if (i < tk.length) throw new Error(`Unexpected ${tk[i]}`); cache.set(src, e); return e;
+}
+const seedOf = s => { let n = 0; for (const c of s) n = (n * 31 + c.charCodeAt(0)) % 9973; return n; };
+export function val(c, k, t) {
+ const base = c.p[k] ?? DEF[k] ?? 0, ks = c.k && c.k[k]; let v = ks && ks.length ? kfAt(ks, t) : base;
+ const x = c.ex && c.ex[k];
+ if (x) try { v = compile(x)({ time: t, value: v, dur: c.d, index: c.tr || 0, pi: Math.PI, beat: Math.exp(-(t * 2 % 1) * 5), seed: seedOf(c.id + k),
+  loop: m => { if (!ks || ks.length < 2) return v; const a = ks[0][0], L = ks[ks.length - 1][0] - a; let u = (t - a) / L; if (u < 0) return v; u = m ? 1 - Math.abs(u % 2 - 1) : u % 1; return kfAt(ks, a + u * L); } }); if (!isFinite(v)) v = base; } catch { }
+ return v;
+}
+export function setKf(c, k, t, v, e) { c.k ||= {}; const a = c.k[k] ||= []; t = Math.round(t * 1000) / 1000; const i = a.findIndex(x => Math.abs(x[0] - t) < .02); if (i >= 0) a[i] = [a[i][0], v, e || a[i][2]]; else { a.push([t, v, e || 'ease']); a.sort((x, y) => x[0] - y[0]); } }
+// ---- speed curves ----
+export const CURVES = { montage: ['Montage', [1, 1, 4, 4, .5, .5, 1]], hero: ['Hero', [1, 3, .4, .4, 3, 1, 1]], bullet: ['Bullet', [5, 5, .4, .4, .4, 5, 5]], jump: ['Jump cut', [1, 1, 6, 6, 6, 1, 1]], flashin: ['Flash in', [6, 5, 2, 1, 1, 1, 1]], flashout: ['Flash out', [1, 1, 1, 1, 2, 5, 6]] };
+const N = 120;
+export function curveTab(cv) { const k = cv.join(); if (cache.has('c' + k)) return cache.get('c' + k); const s = [0]; let a = 0; for (let i = 0; i < N; i++) { const x = (i + .5) / N * (cv.length - 1), j = Math.floor(x), f = EASE.ease(x - j); a += cv[j] + (cv[Math.min(j + 1, cv.length - 1)] - cv[j]) * f; s.push(a); } const r = { mean: a / N, s: s.map(v => v / a) }; cache.set('c' + k, r); return r; }
+export const isAV = c => c.type === 'video' || c.type === 'audio';
+export function fixDur(c) { if (isAV(c)) c.d = Math.max(.05, (c.out - c.in) / (c.curve ? curveTab(c.curve).mean : c.speed || 1)); return c; }
+export function srcTime(c, tl) {
+ let u = clamp(tl / c.d, 0, 1); if (c.curve) { const s = curveTab(c.curve).s, x = u * N, i = Math.min(N - 1, Math.floor(x)); u = s[i] + (s[i + 1] - s[i]) * (x - i); }
+ if (c.rev) u = 1 - u; return c.in + u * (c.out - c.in);
+}
+export const rateAt = (c, tl) => c.curve ? (srcTime({ ...c, rev: 0 }, tl + .02) - srcTime({ ...c, rev: 0 }, tl - .02)) / (Math.min(c.d, tl + .02) - Math.max(0, tl - .02)) : c.speed || 1;
+// ---- timeline ----
+export function layout(cs) {
+ let t = 0; const main = cs.filter(c => c.tr === 0);
+ main.forEach((c, i) => { fixDur(c); c.s = t; const n = main[i + 1]; c.td = n && c.trn ? Math.min(c.trn.d, c.d * .9, n.d * .9) : 0; if (n && c.trn && n.d) fixDur(n), c.td = Math.min(c.trn.d, c.d * .45, n.d * .45); t += c.d - c.td; });
+ cs.forEach(c => { if (c.tr !== 0) { fixDur(c); if (c.s < 0) c.s = 0; } }); return cs;
+}
+export const total = cs => cs.reduce((m, c) => Math.max(m, c.s + c.d), 0);
+export const newProject = (w = 1080, h = 1920) => ({ id: uid(), v: 1, name: 'Untitled', w, h, fps: 30, bg: { t: 'color', c: '#000000' }, clips: [], marks: [], at: Date.now(), made: Date.now() });
+export const newClip = (type, o = {}) => ({ id: uid(), type, tr: 1, s: 0, d: 3, p: {}, k: {}, ...o });
+// ---- motion presets: id -> [label, fn(q)] where q 0 = fully hidden, 1 = settled ----
+const E = EASE;
+export const ANIM = {
+ fade: ['Fade', q => ({ op: q })], zoomin: ['Zoom in', q => ({ op: Math.min(1, q * 2), scale: .3 + .7 * E.out(q) })], zoomout: ['Zoom out', q => ({ op: Math.min(1, q * 2), scale: 2.2 - 1.2 * E.out(q) })],
+ left: ['From left', q => ({ x: -110 * (1 - E.out(q)) })], right: ['From right', q => ({ x: 110 * (1 - E.out(q)) })], up: ['Slide up', q => ({ y: 110 * (1 - E.out(q)) })], down: ['Slide down', q => ({ y: -110 * (1 - E.out(q)) })],
+ pop: ['Pop', q => ({ op: Math.min(1, q * 4), scale: Math.max(.01, E.over(q)) })], bounce: ['Bounce', q => ({ y: -90 * (1 - E.bounce(q)) })], elastic: ['Elastic', q => ({ scale: Math.max(.01, E.elastic(q)) })],
+ spin: ['Spin', q => ({ op: Math.min(1, q * 2), rot: -360 * (1 - E.out(q)), scale: .2 + .8 * E.out(q) })], swing: ['Swing', q => ({ rot: Math.sin(q * 12) * 25 * (1 - q), op: Math.min(1, q * 3) })],
+ flipx: ['Flip', q => ({ ry: 95 * (1 - E.out(q)), op: Math.min(1, q * 3) })], flipy: ['Flip up', q => ({ rx: -95 * (1 - E.out(q)), op: Math.min(1, q * 3) })], door: ['3D door', q => ({ ry: -80 * (1 - E.out(q)), x: -50 * (1 - E.out(q)), op: Math.min(1, q * 2) })],
+ blur: ['Blur in', q => ({ op: q, fx: ['blur', (1 - q) * .8] })], glitch: ['Glitch', q => ({ op: Math.min(1, q * 3), fx: ['glitch', 1 - q] })], pixel: ['Pixel', q => ({ op: Math.min(1, q * 3), fx: ['pixel', 1 - q] })], whip: ['Whip', q => ({ x: 120 * (1 - E.snap(q)), fx: ['motion', Math.sin(q * Math.PI)] })], shaky: ['Shake in', q => ({ op: Math.min(1, q * 3), fx: ['shake', 1 - q] })]
+};
+export const LOOPS = {
+ pulse: ['Pulse', t => ({ scale: 1 + .08 * Math.sin(t * 6.28) })], beat: ['Heartbeat', t => ({ scale: 1 + .18 * Math.exp(-(t % 1) * 6) })], float: ['Float', t => ({ y: 3 * Math.sin(t * 3.14) })], sway: ['Sway', t => ({ rot: 6 * Math.sin(t * 4) })], spin: ['Spin', t => ({ rot: t * 180 })], spin3d: ['3D turn', t => ({ ry: t * 180 })],
+ jitter: ['Jitter', t => ({ x: noise1(t * 14), y: noise1(t * 14 + 50), rot: noise1(t * 12 + 9) * 2 })], blink: ['Blink', t => ({ op: t % 1 < .5 ? 1 : 0 })], zoomslow: ['Slow zoom', t => ({ scale: 1 + t * .05 })], pan: ['Slow pan', t => ({ scale: 1.2, x: -8 + t * 3 })], shake: ['Hard shake', t => ({ x: noise1(t * 30) * 2.4, y: noise1(t * 30 + 7) * 2.4, scale: 1.06 })]
+};
+export function animMods(c, tl) {
+ const m = { x: 0, y: 0, scale: 1, rot: 0, rx: 0, ry: 0, op: 1, fx: [] }; const a = c.an; if (!a) return m;
+ const add = o => { if (!o) return; for (const k in o) if (k === 'fx') { if (o.fx[1] > .005) m.fx.push(o.fx); } else if (k === 'scale' || k === 'op') m[k] *= o[k]; else m[k] += o[k]; };
+ if (a.in && tl < a.in[1] && ANIM[a.in[0]]) add(ANIM[a.in[0]][1](clamp(tl / a.in[1], 0, 1)));
+ if (a.out && tl > c.d - a.out[1] && ANIM[a.out[0]]) add(ANIM[a.out[0]][1](clamp((c.d - tl) / a.out[1], 0, 1)));
+ if (a.loop && LOOPS[a.loop[0]]) add(LOOPS[a.loop[0]][1](tl * (a.loop[1] || 1))); return m;
+}
+// ---- IndexedDB ----
+let dbp; const open = () => dbp ||= new Promise((ok, no) => { const r = indexedDB.open('aurenix-cut', 1); r.onupgradeneeded = () => { for (const s of ['projects', 'media', 'kv']) r.result.createObjectStore(s); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const tx = async (s, m, f) => { const d = await open(); return new Promise((ok, no) => { const t = d.transaction(s, m), r = f(t.objectStore(s)); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); };
+export const db = { get: (s, k) => tx(s, 'readonly', o => o.get(k)), put: (s, k, v) => tx(s, 'readwrite', o => o.put(v, k)), del: (s, k) => tx(s, 'readwrite', o => o.delete(k)), all: s => tx(s, 'readonly', o => o.getAll()), keys: s => tx(s, 'readonly', o => o.getAllKeys()) };
+export const flat = cs => cs.flatMap(c => c.type === 'comp' ? [c, ...flat(c.clips)] : [c]);
+// Media used by a project: clips, fonts and LUTs
+export const mediaIds = p => [...new Set(flat(p.clips).flatMap(c => [c.m, c.lut, c.tx?.fontM]).filter(Boolean))];
+// One file that carries the project and all of its media between phone and computer
+export async function pack(p) { const ms = (await Promise.all(mediaIds(p).map(i => db.get('media', i)))).filter(Boolean); const head = new TextEncoder().encode(JSON.stringify({ app: 'aurenix-cut', p, m: ms.map(({ blob, ...r }) => ({ ...r, size: blob.size, mime: blob.type })) })); return new Blob([new Uint32Array([0x54554341, head.length]), head, ...ms.map(m => m.blob)], { type: 'application/octet-stream' }); }
+export async function unpack(f) {
+ const [mg, n] = new Uint32Array(await f.slice(0, 8).arrayBuffer()); if (mg !== 0x54554341) throw new Error('That is not an Aurenix Cut project file');
+ const j = JSON.parse(await f.slice(8, 8 + n).text()); let o = 8 + n;
+ for (const { size, mime, ...r } of j.m) { await db.put('media', r.id, { ...r, blob: new Blob([await f.slice(o, o + size).arrayBuffer()], { type: mime }) }); o += size; }
+ j.p.id = uid(); j.p.at = Date.now(); await db.put('projects', j.p.id, j.p); return j.p;
+}
+export function parseSrt(s) { return s.replace(/\r/g, '').split(/\n\n+/).map(b => { const m = b.match(/(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)[^\n]*\n([\s\S]+)/); if (!m) return; const t = i => +m[i] * 3600 + +m[i + 1] * 60 + +m[i + 2] + +m[i + 3] / 1000; return { s: t(1), e: t(5), text: m[9].replace(/<[^>]+>/g, '').trim() }; }).filter(Boolean); }
+export function toSrt(cs) { const f = t => new Date(t * 1000).toISOString().slice(11, 23).replace('.', ','); return cs.map((c, i) => `${i + 1}\n${f(c.s)} --> ${f(c.s + c.d)}\n${c.tx.t}\n`).join('\n'); }
+export function parseCube(s) { let n = 0; const d = []; for (const l of s.split('\n')) { const m = l.match(/^LUT_3D_SIZE\s+(\d+)/); if (m) n = +m[1]; else if (/^\s*[-\d.]/.test(l)) { const v = l.trim().split(/\s+/).map(Number); if (v.length === 3) d.push(...v.map(x => Math.round(clamp(x, 0, 1) * 255)), 255); } } if (!n || d.length !== n ** 3 * 4) throw new Error('This .cube file is not a 3D LUT'); return { n, d }; }
