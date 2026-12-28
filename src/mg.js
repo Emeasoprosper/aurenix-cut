@@ -46,5 +46,6 @@ export const MG = {
 };
 export const MGROUPS = [...new Set(Object.values(MG).map(x => x[1]))];
 // c.mg = {id, a, b, n, c1, c2, c3}
+export const MGF = { year: ['Bebas Neue'], newsroom: ['Anton', 'Oswald'] };
 export function drawMG(c, tl, K) { const D = MG[c.mg.id] || MG.lower, w = D[2], h = D[3], k = Math.min(K, 2048 / Math.max(w, h)), o = cv(w * k, h * k), g = o.getContext('2d'), left = Math.max(0, c.d - tl); g.scale(o.width / w, o.height / h); if (left < .3 && !['newsroom', 'phone', 'film', 'tv', 'polaroid', 'split'].includes(c.mg.id)) g.globalAlpha = 1; D[5](g, w, h, tl, left, { a: '', b: '', n: 0, ...D[4], ...c.mg }); if (left < .3 && c.mg.id !== 'split') { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.fillStyle = `rgba(0,0,0,${left / .3})`; g.fillRect(0, 0, o.width, o.height); } return o; }
 export const newMG = id => ({ id, ...MG[id][4] });
