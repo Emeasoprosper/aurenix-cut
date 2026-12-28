@@ -296,10 +296,10 @@ export class Renderer {
  comp(s, back, bm, X, xm) { const r = this.get(back.w, back.h); this.pass('comp', COMP, r, { S: s, B: back, bm, X: X || this.blank, xm: xm || 0 }); this.put(back); return r; }
  // Some phones hand the finished picture over upside down. Draw a known picture once and look.
  probe() {
-  const gl = this.gl, c = this.canvas, w = c.width, h = c.height; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, h >> 1, w, h); gl.clearColor(1, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.scissor(0, 0, w, h >> 1); gl.clearColor(0, 0, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
+  const c = this.canvas, m = this.data('probe', new Uint8Array([0, 0, 255, 255, 255, 0, 0, 255]), 1, 2, 4); this.clear(null); this.copy(m, null); this.gl.flush();
   const q = document.createElement('canvas'); q.width = q.height = 8; const x = q.getContext('2d'); x.drawImage(c, 0, 0, 8, 8); const d = x.getImageData(4, 1, 1, 1).data; return d[2] > d[0] + 60;
  }
- blit(x, w, h) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); if (this.inv) x.setTransform(1, 0, 0, -1, 0, h); x.drawImage(this.canvas, 0, 0, w, h); x.setTransform(1, 0, 0, 1, 0, 0); }
+ blit(x, w, h) { this.gl.flush(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); if (this.inv) x.setTransform(1, 0, 0, -1, 0, h); x.drawImage(this.canvas, 0, 0, w, h); x.setTransform(1, 0, 0, 1, 0, 0); }
  // Compare what the graphics chip got with what the browser shows, and remember any flip for this kind of picture.
  check(r, src) {
   r.ori ||= {}; r.tries ||= {}; const k = r.kind; if (r.ori[k] || (r.tries[k] = (r.tries[k] || 0) + 1) > 12) return; const N = 24, q = this.ck ||= Object.assign(document.createElement('canvas'), { width: N, height: N }), x = this.cx ||= q.getContext('2d', { willReadFrequently: true });
