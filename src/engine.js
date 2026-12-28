@@ -37,7 +37,7 @@ export class Engine {
   const r = this.r, k = Math.min(W, H) / 1080, K = k * this.cv.width / this.p.w; let s, gw, gh, src = null; const sc = this.cv.width / this.p.w, zoom = clamp(val(c, 'scale', tl) / 100, .3, 2);
   if (c.type === 'video' || c.type === 'image') {
    const m = media.get(c.m); if (!m) return null; src = c.type === 'image' ? m.img : this.frame(c, tl); let w, h; if (src) { w = src.videoWidth || src.width; h = src.videoHeight || src.height; }
-   if (!src || !w) { const o = r.tex.get(c.id); if (!o) return null; s = o; w = o.w; h = o.h; } else { s = r.upload(c.id, src, w, h, c.type === 'image' ? 1 : undefined); r.check(s, src); }
+   if (!src || !w) { let o = r.tex.get(c.id); if (!o) { const th = this.thumb?.(c); if (!th) return null; o = r.upload('th' + c.id, th, th.width, th.height); } s = o; w = o.w; h = o.h; } else { s = r.upload(c.id, src, w, h, c.type === 'image' ? 1 : undefined); r.check(s, src); }
    const cr = c.crop || [0, 0, 1, 1], cw = w * (cr[2] - cr[0]), ch = h * (cr[3] - cr[1]), f = (c.fit === 'cover' ? Math.max : Math.min)(W / cw, H / ch); gw = cw * f; gh = ch * f;
   } else if (c.type === 'comp') { s = this.comp(c.clips, clamp(tl, 0, c.d - .001), W, H, null); gw = W; gh = H; }
   else { let o, ver; const kd = K * clamp(zoom, .5, 2.5);
