@@ -247,8 +247,10 @@ export class Renderer {
   if (i >= 0) r = this.free.splice(i, 1)[0]; else { while (this.free.length > 8) { const d = this.free.shift(); this.gl.deleteTexture(d.tex); this.gl.deleteFramebuffer(d.fb); } r = this.mk(w, h); }
   this.clear(r); return r;
  }
+ // On some phones the face tools leave their own small drawing box switched on, so always set ours
+ area(r) { const gl = this.gl, w = r ? r.w : this.canvas.width, h = r ? r.h : this.canvas.height; gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w, h); gl.colorMask(true, true, true, true); }
  put(r) { if (r) this.free.push(r); }
- clear(r, c) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, r ? r.fb : null); gl.viewport(0, 0, r ? r.w : this.canvas.width, r ? r.h : this.canvas.height); gl.clearColor(...(c ? [...c, 1] : [0, 0, 0, 0])); gl.clear(gl.COLOR_BUFFER_BIT); }
+ clear(r, c) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, r ? r.fb : null); this.area(r); gl.clearColor(...(c ? [...c, 1] : [0, 0, 0, 0])); gl.clear(gl.COLOR_BUFFER_BIT); }
  // Upload a video, image, or canvas as a texture. ver lets still layers skip re-upload.
  upload(key, src, w, h, ver) {
   const gl = this.gl; let r = this.tex.get(key);
@@ -274,7 +276,7 @@ export class Renderer {
  // Draw one pass. U: uniforms (numbers, arrays, {tex}). target null = screen.
  pass(key, src, target, U, blend) {
   const gl = this.gl, p = this.prog(key, src); gl.useProgram(p.g);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.fb : null); gl.viewport(0, 0, target ? target.w : this.canvas.width, target ? target.h : this.canvas.height);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target ? target.fb : null); this.area(target);
   if (blend) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, blend === 2 ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND);
   let unit = 0; gl.uniform1i(this.loc(p, 'full'), U.M ? 0 : 1);
   for (const n in U) {
