@@ -11,8 +11,8 @@ export async function getMedia(id) { if (media.has(id)) return media.get(id); co
 export const mediaNow = id => media.get(id);
 const mul = (a, b) => a.multiply(b);
 export class Engine {
- constructor(canvas) { this.cv = canvas; this.cx = canvas.getContext('2d'); this.vids = new Map(); this.playing = false; this.t = 0; this.q = 1; this.gpu(); this.fr = () => this.regain(); addEventListener('freshgpu', this.fr); }
- off() { this.gone = true; removeEventListener('freshgpu', this.fr); this.r.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+ constructor(canvas) { this.cv = canvas; this.cx = canvas.getContext('2d'); this.vids = new Map(); this.playing = false; this.t = 0; this.q = 1; this.gpu(); }
+ off() { this.gone = true; this.r.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
  // The phone can take the graphics chip back when memory is low. If it does not return by itself, start a fresh one.
  gpu() { const gc = document.createElement('canvas'), r = new Renderer(gc); this.gc = gc; this.r = r; this.lost = false; gc.addEventListener('webglcontextlost', e => { e.preventDefault(); if (this.gc !== gc || this.gone) return; this.lost = true; this.revived = (this.revived || 0) + 1; setTimeout(() => { if (this.gc === gc && this.lost) this.regain(); }, 1200); }); gc.addEventListener('webglcontextrestored', () => { if (this.gc !== gc) return; this.r.init(); this.lost = false; this.draw(); }); }
  regain() { if (this.gone) return; const old = this.gc; try { this.gpu(); old.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); this.draw(); } catch { this.lost = true; setTimeout(() => { if (this.lost) this.regain(); }, 2500); } }
@@ -90,7 +90,10 @@ export class Engine {
   const r = this.r, X = c.mat && cs.find(x => x.id === c.mat.id); if (!c.bm && !X) { this.place(c, t, W, H, cs, acc); return acc; }
   const L = r.get(acc.w, acc.h); this.place(c, t, W, H, cs, L); let m = null; if (X) { m = r.get(acc.w, acc.h); if (t >= X.s && t < X.s + X.d) this.place(X, t, W, H, cs, m); } const o = r.comp(L, acc, c.bm || 0, m, X ? c.mat.m : 0); r.put(L); r.put(m); return o;
  }
- render(t) { if (this.lost || !this.p) return; if (this.r.gl.isContextLost()) return; const a = this.comp(this.p.clips, t, this.p.w, this.p.h, this.p.bg); const { gc, cv } = this; if (gc.width !== cv.width || gc.height !== cv.height) { gc.width = cv.width; gc.height = cv.height; } this.r.clear(null); this.r.copy(a, null); this.r.put(a); this.r.blit(this.cx, cv.width, cv.height); }
+ // Paint a spare surface and look at its far corner. If the corner did not change, something is boxing the drawing in.
+ boxed() { const r = this.r, gl = r.gl, o = r.get(this.cv.width, this.cv.height), px = new Uint8Array(4); r.clear(o, [1, 0, 1]); gl.readPixels(o.w - 1, o.h - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); r.clear(o); r.put(o); return !(px[0] > 200 && px[1] < 60 && px[2] > 200); }
+ render(t, again) { if (this.lost || !this.p) return; if (this.r.gl.isContextLost()) return; const a = this.comp(this.p.clips, t, this.p.w, this.p.h, this.p.bg); const { gc, cv } = this; if (gc.width !== cv.width || gc.height !== cv.height) { gc.width = cv.width; gc.height = cv.height; } this.r.clear(null); this.r.copy(a, null); this.r.put(a); this.r.blit(this.cx, cv.width, cv.height);
+  if (AI.n !== this.ran && !again) { this.ran = AI.n; if (!this.r.gl.isContextLost() && this.boxed()) { this.unboxed = (this.unboxed || 0) + 1; const old = this.gc; this.gpu(); old.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); dispatchEvent(new Event('freshgpu')); this.render(t, 1); } } }
  draw() { if (!this.p || this.exp) return; if (!this.playing) { const k = new Set(); this.sync(this.p.clips, this.t, k); this.trim(k); } this.render(Math.min(this.t, Math.max(0, this.dur - .001))); this.onframe?.(); }
  seek(t) { this.t = clamp(t, 0, this.dur || 0); if (this.playing) { this.stopAudio(); this.startAudio(); } else this.later(); }
  // ---- playback ----

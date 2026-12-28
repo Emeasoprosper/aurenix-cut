@@ -3,12 +3,12 @@ import { reader } from './engine.js';
 import { clamp } from './core.js';
 const small = {}, S = {}, last = new Map(); let clock = 1, vis;
 const lib = async () => vis ||= (async () => { const m = await import('@mediapipe/tasks-vision'); return { m, f: await m.FilesetResolver.forVisionTasks('/vendor/wasm') }; })().catch(e => { vis = null; throw e; });
-// The first run of a face tool can leave a small box stuck on every other drawing surface, on some phones for good. It happens once.
-// So each tool runs once on an empty picture as it loads, then everything that draws is told to start fresh.
-const make = async (k, cls, model, o) => S[k] ||= (async () => { const { m, f } = await lib(), go = d => m[cls].createFromOptions(f, { baseOptions: { modelAssetPath: '/vendor/models/' + model, delegate: d }, runningMode: 'VIDEO', ...o }); const r = await go('CPU'); const e = document.createElement('canvas'); e.width = 96; e.height = 128; e.getContext('2d').fillRect(0, 0, 96, 128); try { r.detectForVideo ? r.detectForVideo(e, clock += 33) : r.segmentForVideo(e, clock += 33, () => { }); } catch { } dispatchEvent(new Event('freshgpu')); S[k + 'R'] = r; // The GPU mode returns empty results on some Android phones
+// On some phones a face tool leaves a small box stuck on every other drawing surface. AI.n counts runs, so whoever draws knows when to check itself.
+const make = async (k, cls, model, o) => S[k] ||= (async () => { const { m, f } = await lib(), go = d => m[cls].createFromOptions(f, { baseOptions: { modelAssetPath: '/vendor/models/' + model, delegate: d }, runningMode: 'VIDEO', ...o }); const r = await go('CPU'); for (const f of ['detectForVideo', 'segmentForVideo']) if (r[f]) { const run = r[f].bind(r); r[f] = (...a) => { AI.n++; return run(...a); }; } AI.n++; S[k + 'R'] = r; // The GPU mode returns empty results on some Android phones
  return r; })().catch(e => { delete S[k]; throw new Error('Could not load the AI model. Connect to the internet once, then try again.'); });
 const wantsFace = c => c.beauty || c.prop && c.prop !== 'none';
 export const AI = {
+ n: 0,
  wants: c => (c.type === 'video' || c.type === 'image') && (c.seg || wantsFace(c)),
  need: c => Promise.all([c.seg && AI.loadSeg(), wantsFace(c) && AI.loadFace()]),
  loadFace: () => make('face', 'FaceLandmarker', 'face_landmarker.task', { numFaces: 3 }),
