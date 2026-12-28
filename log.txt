@@ -1,0 +1,64 @@
+9
+a.apk: 1 file pushed, 0 skipped. 55.6 MB/s (9283746 bytes in 0.159s)
+Broadcasting: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///sdcard/Download/AurenixCut.apk flg=0x400000 }
+Broadcast completed: result=0
+media id 15
+Starting: Intent { act=android.intent.action.VIEW dat=content://media/external/file/15 typ=application/vnd.android.package-archive flg=0x1 }
+UI hierchary dumped to: /sdcard/u.xml
+text=""
+text="Chrome"
+text="Messages"
+text="Monday, Dec 28"
+text="Phone"
+LOG
+12-28 03:00:16.459  1989  2924 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.469  1989  2000 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.470  1989  2429 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.496  1989  4264 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.496  1989  2924 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.496  1989  2924 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.496  1989  4264 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.496  1989  2429 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.497  1989  2429 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.497  1989  2429 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.498  1989  2917 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.499  1989  2917 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.548  1989  2917 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.581  1989  2917 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.583  1989  2917 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.593  1989  4264 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.891  2581  3234 I SystemUpdate: [Execution,InstallationIntentOperation] Received intent: Intent { act=com.google.android.gms.update.INSTALL_UPDATE cat=[targeted_intent_op_prefix:.update.execution.InstallationIntentOperation] cmp=com.google.android.gms/.chimera.GmsIntentOperationService }.
+12-28 03:00:16.920  1989  2917 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:16.920  1989  2917 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:17.175  1989  2924 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:17.176  1989  2924 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:17.471  1989  2000 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:17.471  1989  2000 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:17.692  1989  2917 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:18.589  1989  2779 I ActivityManager: START u0 {act=android.intent.action.VIEW dat=content://media/external/file/15 typ=application/vnd.android.package-archive flg=0x10000001 cmp=com.google.android.packageinstaller/com.android.packageinstaller.InstallStart} from uid 2000
+12-28 03:00:18.612  1989  2006 I ActivityManager: Start proc 4567:com.google.android.packageinstaller/u0a27 for activity com.google.android.packageinstaller/com.android.packageinstaller.InstallStart
+12-28 03:00:18.660  4567  4567 E InstallStart: Requesting uid 2000 needs to declare permission android.permission.REQUEST_INSTALL_PACKAGES
+12-28 03:00:18.669  1942  1942 D SurfaceFlinger: duplicate layer name: changing Surface(name=AppWindowToken{2d3a6bf token=Token{610c4de ActivityRecord{e3b1c19 u0 com.google.android.packageinstaller/com.android.packageinstaller.InstallStart t6}}})/@0x9b42945 - animation-leash to Surface(name=AppWindowToken{2d3a6bf token=Token{610c4de ActivityRecord{e3b1c19 u0 com.google.android.packageinstaller/com.android.packageinstaller.InstallStart t6}}})/@0x9b42945 - animation-leash#1
+12-28 03:00:18.675  1942  2065 W SurfaceFlinger: Attempting to set client state on removed layer: Splash Screen com.google.android.packageinstaller#0
+12-28 03:00:18.675  1942  2065 W SurfaceFlinger: Attempting to destroy on removed layer: Splash Screen com.google.android.packageinstaller#0
+12-28 03:00:18.695  1942  2576 W SurfaceFlinger: Attempting to destroy on removed layer: AppWindowToken{2d3a6bf token=Token{610c4de ActivityRecord{e3b1c19 u0 com.google.android.packageinstaller/com.android.packageinstaller.InstallStart t6}}}#0
+12-28 03:00:25.858  1989  2916 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:25.858  1989  2916 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:25.858  1989  2916 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:25.859  1989  2783 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:25.871  1989  2916 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:25.871  1989  2783 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:25.871  1989  2783 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:26.001  1989  2924 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:00:26.011  1989  2783 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+ADB
+Performing Streamed Install
+Success
+Starting: Intent { cmp=com.aurenix.cut/.MainActivity }
+Status: ok
+Activity: com.aurenix.cut/.MainActivity
+ThisTime: 581
+TotalTime: 11343
+WaitTime: 594
+Complete
+    versionName=69.0.3497.100
