@@ -8,7 +8,7 @@ import { TRANS } from './gl.js';
 import { panels, rootTools, clipTools } from './panels.js';
 import { TX } from './draw.js';
 export const S = { p: null, e: null, sel: null, multi: null, z: ls.get('ac-z', 60), scope: null, undo: [], redo: [], snap: true, guides: false };
-if (location.hostname === 'localhost') window.S = S;
+if (location.hostname === 'localhost' || window.AndroidApp?.debug()) window.S = S;
 const wide = () => innerWidth >= 980;
 export const cs = () => S.scope ? S.scope.clips : S.p.clips;
 export const off = () => S.scope ? S.scope.s : 0;
@@ -138,7 +138,7 @@ export async function openEditor(p, home) {
   h('section', { class: 'tl' }, h('div', { id: 'scroll' }, h('div', { class: 'pad' }, h('div', { id: 'ruler' }), h('div', { id: 'lanes' }))), h('i', { class: 'ph' }), h('button', { class: 'addm', 'aria-label': 'Add media', onclick: importMain }, ic('Plus'))),
   h('aside', { id: 'sheet' }), h('nav', { id: 'tools', 'aria-label': 'Tools' })); const old = $('#app'); old.replaceChildren(root);
  root.querySelectorAll('.top .ib')[1].id = 'undo'; root.querySelectorAll('.top .ib')[2].id = 'redo'; $('#svgw').innerHTML = '<svg id="over"></svg>';
- try { S.e = new Engine($('#cv')); } catch (e) { toast(e.message, 1); return home(); } S.e.max = ls.get('ac-pq', navigator.hardwareConcurrency >= 8 ? 720 : 540); S.e.onframe = () => { if (S.e.playing) sync(); overlay(); }; S.e.onerr = e => toast(e.message, 1); S.e.onstate = () => { $('#play')?.replaceChildren(ic(S.e.playing ? 'Pause' : 'Play')); $('#play')?.setAttribute('aria-label', S.e.playing ? 'Pause' : 'Play'); if (!S.e.playing) overlay(); };
+ try { S.e = new Engine($('#cv')); } catch (e) { toast(e.message, 1); return home(); } S.e.max = ls.get('ac-pq', navigator.hardwareConcurrency >= 8 ? 720 : 540); S.e.onframe = () => { if (!S.e) return; if (S.e.playing) sync(); overlay(); }; S.e.onerr = e => toast(e.message, 1); S.e.onstate = () => { if (!S.e) return; $('#play')?.replaceChildren(ic(S.e.playing ? 'Pause' : 'Play')); $('#play')?.setAttribute('aria-label', S.e.playing ? 'Pause' : 'Play'); if (!S.e.playing) overlay(); };
  S.e.set(p); base = json(); bindStage($('#stage')); bindTimeline(root); closeSheet(); fit(); timeline(); tools(); addEventListener('resize', onrs); addEventListener('keydown', keys); document.addEventListener('visibilitychange', onhide); await S.e.preload(); S.e.draw();
 }
 const onrs = () => { fit(); S.e && timeline(); }, onhide = () => { if (document.hidden && S.e) { if (!S.e.exp) S.e.pause(); save().catch(() => { }); } };

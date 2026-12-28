@@ -1,6 +1,6 @@
 # Aurenix Cut
 
-Installable video editor (PWA). `/` is the install page, `/app` is the editor (opens only as an installed app), `/admin` is the owner section.
+Video editor for Android (APK), iPhone and computers (installable web app). `/` is the install page, `/app` is the editor (opens only as an installed app), `/admin` is the owner section.
 
 ## Put it online on Vercel
 
@@ -9,7 +9,13 @@ Installable video editor (PWA). `/` is the install page, `/app` is the editor (o
 3. In Settings, Environment Variables, add `ADMIN_SETUP_CODE` with a long secret of your own.
 4. Redeploy. Open `/admin`, enter the setup code once, and create your owner password.
 
+## Android app
+
+Every push to `main` builds `AurenixCut.apk`, tests it on an emulator, and publishes it under Releases. Add a repository secret called `SIGN_PASS` (16 characters or more) once, and never change or lose it: phones only accept updates signed with the same key. Raise `version` in `package.json` for each new release. After the website is live, put its address in `site.json` so the app can use online search and usage counts.
+
 ## Folders
+
+- `android/` the Android shell, its build script and its phone test
 
 - `src/` editor, engine, effects, sound, AI tools, install page and admin code
 - `static/` pages, styles, icon, app manifest, service worker

@@ -14,6 +14,8 @@ const HOSTS = /^(?:[\w-]+\.)*(?:freesound\.org|jamendo\.com|wikimedia\.org|stati
 export const config = { maxDuration: 60 };
 export default async function handler(req, res) {
  const { name } = req.query, b = req.body && typeof req.body === 'object' ? req.body : {}; res.setHeader('Cache-Control', 'no-store');
+ // The Android app calls these from its own address
+ if (['config', 'sync', 'search', 'media'].includes(name)) { res.setHeader('Access-Control-Allow-Origin', 'https://appassets.androidplatform.net'); res.setHeader('Access-Control-Allow-Headers', 'content-type'); if (req.method === 'OPTIONS') return res.status(204).end(); }
  try {
   if (['sync', 'setup', 'login', 'logout', 'announce', 'password'].includes(name) && req.method !== 'POST') return fail(res, 405, 'Use POST');
   if (name === 'config') { const [s] = await read(); res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400'); return res.json({ msg: s.msg }); }

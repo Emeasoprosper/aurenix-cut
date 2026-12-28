@@ -1,0 +1,82 @@
+name: Android app
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['README.md']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: app, cancel-in-progress: true }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm install --no-audit --no-fund
+      - name: Prepare the footage for the install page
+        run: |
+          [ -f static/media/hero.mp4 ] && exit 0
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          cut() { curl -sSfL -A Mozilla/5.0 "https://assets.mixkit.co/videos/$1/$1-720.mp4" -o /tmp/$1.mp4 && ffmpeg -y -loglevel error -ss "$3" -t 6 -i /tmp/$1.mp4 -an -vf "crop=ih*0.66:ih,scale=540:-2" -c:v libx264 -crf 27 -preset slow -pix_fmt yuv420p -movflags +faststart static/media/$2.mp4; }
+          cut 42039 hero 1 && cut 42342 hero2 2 || { rm -f static/media/hero*.mp4; echo "Footage not available, using the flower clip"; exit 0; }
+          git config user.name "aurenix-build"; git config user.email "actions@users.noreply.github.com"
+          git add static/media && git commit -qm "Add footage for the install page" && git pull -q --rebase && git push -q
+      - name: Get or make the signing key
+        env: { SIGN_PASS: '${{ secrets.SIGN_PASS }}' }
+        run: |
+          if [ -n "$SIGN_PASS" ]; then
+            if [ ! -f android/signing.p12 ]; then
+              [ ${#SIGN_PASS} -ge 16 ] || { echo "::error::SIGN_PASS must be 16 characters or more"; exit 1; }
+              keytool -genkeypair -alias app -keyalg RSA -keysize 3072 -validity 10950 -storetype PKCS12 -keystore android/signing.p12 -storepass:env SIGN_PASS -dname "CN=Aurenix Cut, O=Aurenix, C=NG"
+              git config user.name "aurenix-build"; git config user.email "actions@users.noreply.github.com"
+              git add -f android/signing.p12 && git commit -qm "Add the app's signing key (locked with SIGN_PASS)" && git pull -q --rebase && git push -q
+            fi
+            echo "KEYSTORE=$PWD/android/signing.p12" >> $GITHUB_ENV; echo "CHANNEL=release" >> $GITHUB_ENV
+          else
+            keytool -genkeypair -alias app -keyalg RSA -keysize 2048 -validity 365 -storetype PKCS12 -keystore /tmp/test.p12 -storepass testing123 -dname "CN=Aurenix Cut test"
+            echo "KEYSTORE=/tmp/test.p12" >> $GITHUB_ENV; echo "CHANNEL=test" >> $GITHUB_ENV
+          fi
+      - name: Build
+        env: { SIGN_PASS: '${{ secrets.SIGN_PASS }}', TARGET: apk }
+        run: |
+          export KEY_PASS="${SIGN_PASS:-testing123}"
+          node build.mjs
+          android/build.sh AurenixCut.apk
+          android/build.sh debug.apk debug
+      - name: Allow the emulator to run fast
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Test on an Android phone
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          script: node android/test.mjs
+      - name: Keep the test results
+        if: always()
+        run: |
+          mkdir -p results && ls -la *.apk >> results/log.txt; cd results
+          git init -q -b ci-results && git add -A && git -c user.name=aurenix-build -c user.email=actions@users.noreply.github.com commit -qm "Test results for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-results
+      - name: Publish the download
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=$(node -p "require('./package.json').version")
+          grep -q "SMOKE PASS" results/log.txt || { echo "::error::The app did not pass its phone test, so it was not published"; exit 1; }
+          if [ "$CHANNEL" = release ]; then
+            gh release create "v$V" AurenixCut.apk --title "Aurenix Cut $V" --notes "Download AurenixCut.apk on your Android phone, open it, and tap Install." --latest 2>/dev/null || gh release upload "v$V" AurenixCut.apk --clobber
+          else
+            gh release delete test --yes --cleanup-tag 2>/dev/null || true
+            gh release create test AurenixCut.apk --prerelease --title "Test build $V" --notes "For testing only. Uninstall it before installing the real release."
+          fi

@@ -1,0 +1,249 @@
+package com.aurenix.cut;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.media.MediaScannerConnection;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Shows the editor, which ships inside the app, and connects it to the phone's files, microphone and gallery. */
+public class MainActivity extends Activity {
+  private static final String HOST = "appassets.androidplatform.net";
+  private static final int PICK = 1, MIC = 2, STORE = 3;
+  private WebView web;
+  private ValueCallback<Uri[]> chooser;
+  private PermissionRequest mic;
+  private final Map<Integer, Save> saves = Collections.synchronizedMap(new HashMap<>());
+  private int next = 1;
+
+  private static class Save { OutputStream out; Uri uri; File file; String mime; }
+
+  @Override protected void onCreate(Bundle state) { super.onCreate(state); open(); }
+
+  private void open() {
+    web = new WebView(this);
+    web.setBackgroundColor(0xFF12171B);
+    if (debug()) WebView.setWebContentsDebuggingEnabled(true);
+    WebSettings s = web.getSettings();
+    s.setJavaScriptEnabled(true);
+    s.setDomStorageEnabled(true);
+    s.setMediaPlaybackRequiresUserGesture(false);
+    s.setAllowFileAccess(false);
+    s.setAllowContentAccess(false);
+    s.setTextZoom(100);
+    web.addJavascriptInterface(new Bridge(), "AndroidApp");
+    web.setWebViewClient(new Client());
+    web.setWebChromeClient(new Chrome());
+    setContentView(web);
+    web.loadUrl("https://" + HOST + "/app");
+  }
+
+  private boolean debug() { return (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
+
+  @Override public void onBackPressed() {
+    web.evaluateJavascript("window.goBack ? goBack() : false", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
+  }
+
+  @Override protected void onDestroy() { if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
+
+  private static String mime(String p) {
+    String e = p.substring(p.lastIndexOf('.') + 1);
+    switch (e) {
+      case "html": return "text/html";
+      case "js": case "mjs": return "text/javascript";
+      case "css": return "text/css";
+      case "svg": return "image/svg+xml";
+      case "png": return "image/png";
+      case "wasm": return "application/wasm";
+      case "woff2": return "font/woff2";
+      case "mp4": return "video/mp4";
+      default: return "application/octet-stream";
+    }
+  }
+
+  private class Client extends WebViewClient {
+    @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+      Uri u = r.getUrl();
+      if (!HOST.equals(u.getHost())) return null;
+      String p = u.getPath() == null ? "/" : u.getPath();
+      if (p.equals("/") || p.equals("/app")) p = "/app.html";
+      Map<String, String> h = new HashMap<>();
+      h.put("Cache-Control", "no-cache");
+      try {
+        String m = mime(p);
+        boolean text = m.startsWith("text/") || m.endsWith("xml");
+        return new WebResourceResponse(m, text ? "utf-8" : null, 200, "OK", h, getAssets().open("www" + p));
+      } catch (IOException e) {
+        return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", h, new ByteArrayInputStream(new byte[0]));
+      }
+    }
+
+    @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+      Uri u = r.getUrl();
+      if (HOST.equals(u.getHost())) return false;
+      if ("https".equals(u.getScheme()) || "http".equals(u.getScheme())) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (ActivityNotFoundException ignored) { }
+      }
+      return true;
+    }
+
+    @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+      if (v == web) { web.destroy(); open(); }
+      return true;
+    }
+  }
+
+  private class Chrome extends WebChromeClient {
+    @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+      if (chooser != null) chooser.onReceiveValue(null);
+      chooser = cb;
+      java.util.LinkedHashSet<String> types = new java.util.LinkedHashSet<>();
+      boolean any = false;
+      for (String a : p.getAcceptTypes()) for (String t : a.split(",")) {
+        t = t.trim();
+        if (t.contains("/")) types.add(t); else if (!t.isEmpty()) any = true;
+      }
+      Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE);
+      i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+      if (types.isEmpty() || any) i.setType("*/*");
+      else { i.setType(types.size() == 1 ? types.iterator().next() : "*/*"); i.putExtra(Intent.EXTRA_MIME_TYPES, types.toArray(new String[0])); }
+      try { startActivityForResult(i, PICK); } catch (ActivityNotFoundException e) { chooser = null; cb.onReceiveValue(null); }
+      return true;
+    }
+
+    @Override public void onPermissionRequest(PermissionRequest r) {
+      runOnUiThread(() -> {
+        boolean audio = false;
+        for (String x : r.getResources()) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x)) audio = true;
+        if (!audio || !HOST.equals(r.getOrigin().getHost())) { r.deny(); return; }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        else { mic = r; requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC); }
+      });
+    }
+  }
+
+  @Override protected void onActivityResult(int code, int result, Intent data) {
+    super.onActivityResult(code, result, data);
+    if (code != PICK || chooser == null) return;
+    Uri[] out = null;
+    if (result == RESULT_OK && data != null) {
+      ClipData c = data.getClipData();
+      if (c != null) { out = new Uri[c.getItemCount()]; for (int i = 0; i < out.length; i++) out[i] = c.getItemAt(i).getUri(); }
+      else if (data.getData() != null) out = new Uri[]{data.getData()};
+    }
+    chooser.onReceiveValue(out);
+    chooser = null;
+  }
+
+  @Override public void onRequestPermissionsResult(int code, String[] p, int[] g) {
+    super.onRequestPermissionsResult(code, p, g);
+    boolean ok = g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED;
+    if (code == MIC && mic != null) { if (ok) mic.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); else mic.deny(); mic = null; }
+  }
+
+  /** Called by the editor. Files arrive in small pieces so long videos do not fill the memory. */
+  private class Bridge {
+    @JavascriptInterface public boolean debug() { return MainActivity.this.debug(); }
+
+    @JavascriptInterface public void keepOn(boolean on) {
+      runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
+    }
+
+    @JavascriptInterface public int begin(String name, String mime) {
+      name = name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "").trim();
+      if (name.isEmpty() || name.startsWith(".")) name = "Aurenix Cut" + name;
+      boolean vid = mime.startsWith("video/"), img = mime.startsWith("image/"), aud = mime.startsWith("audio/");
+      String dir = vid ? Environment.DIRECTORY_MOVIES : img ? Environment.DIRECTORY_PICTURES : aud ? Environment.DIRECTORY_MUSIC : Environment.DIRECTORY_DOWNLOADS;
+      Save s = new Save();
+      s.mime = mime.isEmpty() ? "application/octet-stream" : mime;
+      try {
+        if (Build.VERSION.SDK_INT >= 29) {
+          ContentValues v = new ContentValues();
+          v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+          v.put(MediaStore.MediaColumns.MIME_TYPE, s.mime);
+          v.put(MediaStore.MediaColumns.RELATIVE_PATH, dir + "/Aurenix Cut");
+          v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+          Uri base = vid ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : img ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI : aud ? MediaStore.Audio.Media.EXTERNAL_CONTENT_URI : MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+          s.uri = getContentResolver().insert(base, v);
+          if (s.uri == null) return 0;
+          s.out = getContentResolver().openOutputStream(s.uri);
+        } else {
+          if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, STORE));
+            return -1;
+          }
+          File d = new File(Environment.getExternalStoragePublicDirectory(dir), "Aurenix Cut");
+          if (!d.exists() && !d.mkdirs()) return 0;
+          s.file = new File(d, name);
+          int dot = name.lastIndexOf('.');
+          for (int i = 1; s.file.exists(); i++) s.file = new File(d, dot > 0 ? name.substring(0, dot) + " (" + i + ")" + name.substring(dot) : name + " (" + i + ")");
+          s.out = new FileOutputStream(s.file);
+        }
+      } catch (IOException | RuntimeException e) { return 0; }
+      if (s.out == null) return 0;
+      synchronized (saves) { saves.put(next, s); return next++; }
+    }
+
+    @JavascriptInterface public boolean write(int id, String b64) {
+      Save s = saves.get(id);
+      if (s == null) return false;
+      try { s.out.write(Base64.decode(b64, Base64.DEFAULT)); return true; }
+      catch (IOException | IllegalArgumentException e) { cancel(id); return false; }
+    }
+
+    @JavascriptInterface public void cancel(int id) {
+      Save s = saves.remove(id);
+      if (s == null) return;
+      try { s.out.close(); } catch (IOException ignored) { }
+      if (s.uri != null) getContentResolver().delete(s.uri, null, null); else if (s.file != null) s.file.delete();
+    }
+
+    @JavascriptInterface public boolean end(int id, boolean share) {
+      Save s = saves.remove(id);
+      if (s == null) return false;
+      try { s.out.close(); } catch (IOException e) { return false; }
+      if (s.uri != null) {
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.MediaColumns.IS_PENDING, 0);
+        getContentResolver().update(s.uri, v, null, null);
+        if (share) send(s.uri, s.mime);
+      } else MediaScannerConnection.scanFile(MainActivity.this, new String[]{s.file.getPath()}, new String[]{s.mime}, (path, uri) -> { if (share && uri != null) send(uri, s.mime); });
+      return true;
+    }
+
+    private void send(Uri u, String m) {
+      Intent i = new Intent(Intent.ACTION_SEND).setType(m).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      i.setClipData(ClipData.newRawUri("", u));
+      runOnUiThread(() -> startActivity(Intent.createChooser(i, "Share")));
+    }
+  }
+}

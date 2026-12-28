@@ -95,7 +95,7 @@ export class Engine {
  snapshot(type = 'image/png') { return new Promise(r => this.cv.toBlob(r, type, .92)); }
  // ---- export ----
  async export(o, prog, sig) {
-  this.pause(); const p = this.p, dur = o.to - o.from, ow = [this.cv.width, this.cv.height]; const fr = this.exp = new Map(), its = new Map(); let wl; navigator.wakeLock?.request('screen').then(w => wl = w, () => { });
+  this.pause(); const p = this.p, dur = o.to - o.from, ow = [this.cv.width, this.cv.height]; const fr = this.exp = new Map(), its = new Map(); let wl; window.AndroidApp?.keepOn(true); navigator.wakeLock?.request('screen').then(w => wl = w, () => { });
   try {
    this.size(o.res); const W = this.cv.width, H = this.cv.height, n = Math.max(1, Math.round(dur * o.fps)); await this.preload();
    const pull = async (cs, t) => { for (const c of cs) { if (c.hide) continue; const on = t >= c.s && t < c.s + c.d; if (c.type === 'comp') { if (on) await pull(c.clips, t - c.s); continue; } if (c.type !== 'video') continue; if (!on) { if (its.has(c.id) && t >= c.s + c.d) { const i = its.get(c.id); i.end?.(); its.delete(c.id); fr.delete(c.id); } continue; } if (!its.has(c.id)) its.set(c.id, await reader(c)); const f = await its.get(c.id).next(srcTime(c, t - c.s)); if (f) fr.set(c.id, f); } };
@@ -109,7 +109,7 @@ export class Engine {
    const bg = p.bg; if (o.alpha && webm) p.bg = { t: 'none' };
    try { for (let i = 0; i < n; i++) { if (sig.stop) { await out.cancel(); throw new Error('Cancelled'); } const t = Math.min(o.from + i / o.fps, this.dur - .0005); await feed(i / o.fps + .5); await pull(p.clips, t); this.render(t); await vs.add(i / o.fps, 1 / o.fps); prog(.05 + .93 * (i + 1) / n, `Frame ${i + 1} of ${n}`); if (i % 6 === 0) await new Promise(r => setTimeout(r)); } await feed(1e9); } finally { p.bg = bg; }
    prog(.99, 'Finishing file'); await out.finalize(); return o.stream ? true : new Blob([target.buffer], { type: webm ? 'video/webm' : o.fmt === 'mov' ? 'video/quicktime' : 'video/mp4' });
-  } finally { its.forEach(i => i.end?.()); this.exp = null; this.cv.width = ow[0]; this.cv.height = ow[1]; wl?.release?.(); this.later(); }
+  } finally { its.forEach(i => i.end?.()); this.exp = null; this.cv.width = ow[0]; this.cv.height = ow[1]; wl?.release?.(); window.AndroidApp?.keepOn(false); this.later(); }
  }
 }
 const ZERO = new Float32Array(17), BLACK = Float32Array.from(ZERO); BLACK[0] = -30;
