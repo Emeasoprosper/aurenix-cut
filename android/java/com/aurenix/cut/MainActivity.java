@@ -55,7 +55,31 @@ public class MainActivity extends Activity {
 
   private static class Save { OutputStream out; Uri uri; File file; String mime; }
 
-  @Override protected void onCreate(Bundle state) { super.onCreate(state); open(); }
+  /** The fingerprint of the key that signs the real app. A changed copy has a different one and will not open. */
+  private static final String KEY = "8703AF1B728AC3B442D220F804B7831DF453F0B981BD720FCDC79C075F388D58";
+
+  @Override protected void onCreate(Bundle state) {
+    super.onCreate(state);
+    if (genuine()) { open(); return; }
+    android.widget.TextView t = new android.widget.TextView(this);
+    t.setText("This copy of Aurenix Cut has been changed by someone else, so it will not open. Delete it and get the real app from aurenix-cut.vercel.app");
+    t.setTextSize(18); t.setTextColor(0xFFEDF2F4); t.setBackgroundColor(0xFF12171B); t.setGravity(android.view.Gravity.CENTER); t.setPadding(64, 64, 64, 64);
+    setContentView(t);
+  }
+
+  @SuppressWarnings("deprecation")
+  private boolean genuine() {
+    if (debug()) return true;
+    try {
+      android.content.pm.Signature[] s = Build.VERSION.SDK_INT >= 28
+        ? getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES).signingInfo.getApkContentsSigners()
+        : getPackageManager().getPackageInfo(getPackageName(), PackageManager.GET_SIGNATURES).signatures;
+      if (s == null || s.length != 1) return false;
+      StringBuilder h = new StringBuilder();
+      for (byte b : java.security.MessageDigest.getInstance("SHA-256").digest(s[0].toByteArray())) h.append(String.format(Locale.ROOT, "%02X", b));
+      return KEY.contentEquals(h);
+    } catch (PackageManager.NameNotFoundException | java.security.NoSuchAlgorithmException e) { return false; }
+  }
 
   private void open() {
     web = new WebView(this);
@@ -67,6 +91,8 @@ public class MainActivity extends Activity {
     s.setMediaPlaybackRequiresUserGesture(false);
     s.setAllowFileAccess(false);
     s.setAllowContentAccess(false);
+    s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+    s.setGeolocationEnabled(false);
     s.setTextZoom(100);
     web.addJavascriptInterface(new Bridge(), "AndroidApp");
     web.setWebViewClient(new Client());
@@ -78,6 +104,7 @@ public class MainActivity extends Activity {
   private boolean debug() { return (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
 
   @Override public void onBackPressed() {
+    if (web == null) { finish(); return; }
     web.evaluateJavascript("window.goBack ? goBack() : false", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
   }
 
@@ -228,6 +255,11 @@ public class MainActivity extends Activity {
       f.delete();
       String js = "nativeVoice(" + id + ",'" + b + "'," + (error == null ? "null" : org.json.JSONObject.quote(error)) + ")";
       runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+    }
+
+    @JavascriptInterface public void shareText(String t) {
+      Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t);
+      runOnUiThread(() -> { try { startActivity(Intent.createChooser(i, null)); } catch (ActivityNotFoundException ignored) { } });
     }
 
     @JavascriptInterface public void keepOn(boolean on) {

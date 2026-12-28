@@ -13,10 +13,13 @@ Video editor for Android (APK), iPhone and computers (installable web app). `/` 
 
 Every push to `main` builds `AurenixCut.apk`, tests it on an emulator, and publishes it under Releases. Add a repository secret called `SIGN_PASS` (16 characters or more) once, and never change or lose it: phones only accept updates signed with the same key. Raise `version` in `package.json` for each new release. After the website is live, put its address in `site.json` so the app can use online search and usage counts.
 
+Sample photos in `static/media/s1-s8.jpg` come from mdn/shared-assets (free licences).
+
 ## Folders
 
 - `android/` the Android shell, its build script and its phone test
 
+- `src/fx.js` effects, transitions and mixes. `src/templates.js` ready-made videos. `src/tiles.js` moving previews
 - `src/` editor, engine, effects, sound, AI tools, install page and admin code
 - `static/` pages, styles, icon, app manifest, service worker
 - `api/[name].js` usage counts, admin sign-in, online library search

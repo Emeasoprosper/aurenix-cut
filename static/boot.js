@@ -1,0 +1,1 @@
+if(window.AndroidApp&&!window.VideoEncoder){document.getElementById('app').innerHTML='<div class="gate"><h1>One update needed</h1><p>This phone has an old version of Android System WebView, which the editor runs on. Update it, then open Aurenix Cut again.</p><a class="btn" href="https://play.google.com/store/apps/details?id=com.google.android.webview">Update it</a></div>'}

@@ -10,7 +10,7 @@ export async function getMedia(id) { if (media.has(id)) return media.get(id); co
 export const mediaNow = id => media.get(id);
 const mul = (a, b) => a.multiply(b);
 export class Engine {
- constructor(canvas) { this.cv = canvas; this.r = new Renderer(canvas); this.vids = new Map(); this.playing = false; this.t = 0; this.q = 1; this.lost = false; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => { this.r.init(); this.lost = false; this.draw(); }); }
+ constructor(canvas) { this.cv = canvas; this.cx = canvas.getContext('2d'); const gc = this.gc = document.createElement('canvas'); this.r = new Renderer(gc); this.vids = new Map(); this.playing = false; this.t = 0; this.q = 1; this.lost = false; gc.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); gc.addEventListener('webglcontextrestored', () => { this.r.init(); this.lost = false; this.draw(); }); }
  set(p) { this.p = p; layout(p.clips); this.dur = total(p.clips); this.size(); }
  size(h) { const p = this.p, s = h ? h / Math.min(p.w, p.h) : Math.min(1, (this.max || 720) / Math.min(p.w, p.h)); this.cv.width = Math.round(p.w * s / 2) * 2; this.cv.height = Math.round(p.h * s / 2) * 2; }
  async preload(cs = this.p.clips) { await Promise.all(cs.map(async c => { if (c.type === 'comp') return this.preload(c.clips); if (c.m) await getMedia(c.m); if (c.lut && !c.lutd) { const l = await db.get('media', c.lut); if (l) Object.defineProperty(c, 'lutd', { value: l.cube, enumerable: false, configurable: true }); } if (AI.wants(c)) { const n = AI.need(c); if (this.exp) await n; else n.then(() => this.later()).catch(e => this.onerr?.(e)); } if (c.type === 'text') { if (c.tx.fontM) await userFont(c.tx.fontM, c.tx.font); else await D.loadFont(c.tx.font); } })); }
@@ -23,7 +23,7 @@ export class Engine {
  // ---- layer geometry ----
  geom(c, tl, W, H, cs, cam, T) {
   const m = animMods(c, tl), k = Math.min(W, H) / 1080, g = c._g || { w: W, h: H }, M = new DOMMatrix(); let P = c.par && cs.find(x => x.id === c.par), n = 0;
-  const tr = (x, q, md) => { const s = val(x, 'scale', q) / 100 * (md ? md.scale : 1); return new DOMMatrix().translateSelf((val(x, 'x', q) + (md ? md.x : 0)) / 100 * W, -(val(x, 'y', q) + (md ? md.y : 0)) / 100 * H, val(x, 'z', q) * k * 5).rotateAxisAngleSelf(0, 0, 1, -(val(x, 'rot', q) + (md ? md.rot : 0))).rotateAxisAngleSelf(0, 1, 0, val(x, 'ry', q) + (md ? md.ry : 0)).rotateAxisAngleSelf(1, 0, 0, val(x, 'rx', q) + (md ? md.rx : 0)).scaleSelf(s * val(x, 'sx', q) / 100, s * val(x, 'sy', q) / 100, 1); };
+  const tr = (x, q, md) => { const s = val(x, 'scale', q) / 100 * (md ? md.scale : 1); return new DOMMatrix().translateSelf((val(x, 'x', q) + (md ? md.x : 0)) / 100 * W, -(val(x, 'y', q) + (md ? md.y : 0)) / 100 * H, val(x, 'z', q) * k * 5).rotateAxisAngleSelf(0, 0, 1, -(val(x, 'rot', q) + (md ? md.rot : 0))).rotateAxisAngleSelf(0, 1, 0, val(x, 'ry', q) + (md ? md.ry : 0)).rotateAxisAngleSelf(1, 0, 0, val(x, 'rx', q) + (md ? md.rx : 0)).scaleSelf(s * val(x, 'sx', q) / 100 * (md ? md.sx : 1), s * val(x, 'sy', q) / 100 * (md ? md.sy : 1), 1); };
   let L = tr(c, tl, m); while (P && n++ < 6) { L = mul(tr(P, T - P.s, animMods(P, T - P.s)), L); P = P.par && cs.find(x => x.id === P.par); }
   if (cam) { const q = T - cam.s; const z = val(cam, 'z', q) * k * 5, V = new DOMMatrix().translateSelf(0, 0, z).rotateAxisAngleSelf(1, 0, 0, -val(cam, 'rx', q)).rotateAxisAngleSelf(0, 1, 0, -val(cam, 'ry', q)).rotateAxisAngleSelf(0, 0, 1, val(cam, 'rot', q)).scaleSelf(val(cam, 'scale', q) / 100, val(cam, 'scale', q) / 100, 1).translateSelf(-val(cam, 'x', q) / 100 * W, val(cam, 'y', q) / 100 * H, 0); L = mul(V, L); }
   const st = c.stab && c.st !== 0 ? stabAt(c, srcTime(c, tl)) : null; let sc = 1; if (st) { L.translateSelf(st[0] * g.w, -st[1] * g.h); sc = 1 + (c.st || 12) / 100; }
@@ -37,7 +37,7 @@ export class Engine {
   const r = this.r, k = Math.min(W, H) / 1080, K = k * this.cv.width / this.p.w; let s, gw, gh, src = null; const sc = this.cv.width / this.p.w, zoom = clamp(val(c, 'scale', tl) / 100, .3, 2);
   if (c.type === 'video' || c.type === 'image') {
    const m = media.get(c.m); if (!m) return null; src = c.type === 'image' ? m.img : this.frame(c, tl); let w, h; if (src) { w = src.videoWidth || src.width; h = src.videoHeight || src.height; }
-   if (!src || !w) { const o = r.tex.get(c.id); if (!o) return null; s = o; w = o.w; h = o.h; } else s = r.upload(c.id, src, w, h, c.type === 'image' ? 1 : undefined);
+   if (!src || !w) { const o = r.tex.get(c.id); if (!o) return null; s = o; w = o.w; h = o.h; } else { s = r.upload(c.id, src, w, h, c.type === 'image' ? 1 : undefined); r.check(s, src); }
    const cr = c.crop || [0, 0, 1, 1], cw = w * (cr[2] - cr[0]), ch = h * (cr[3] - cr[1]), f = (c.fit === 'cover' ? Math.max : Math.min)(W / cw, H / ch); gw = cw * f; gh = ch * f;
   } else if (c.type === 'comp') { s = this.comp(c.clips, clamp(tl, 0, c.d - .001), W, H, null); gw = W; gh = H; }
   else { let o, ver; const kd = K * clamp(zoom, .5, 2.5);
@@ -62,7 +62,7 @@ export class Engine {
   return this.fx(c, tl, o);
  }
  grade(c, tl) { const A2 = new Float32Array(GK.map(k => val(c, k, tl) / 100)), f = FILTERS[c.fl] ? FILTERS[c.fl][2] : null, r = this.r, o = { U: { A: A2, F: new Float32Array(GK.map(k => (f && f[k] || 0) / 100)), Fs: f ? val(c, 'fs', tl) / 100 : 0, sharp: val(c, 'sharp', tl) / 100, vig: val(c, 'vig', tl) / 100, grain: val(c, 'grain', tl) / 100 } }; if (c.cv) o.curve = r.data('cv' + c.id, curveBytes(c.cv), 256, 1, 4, JSON.stringify(c.cv)); if (c.lutd) o.lut = r.lut('lut' + c.lut, c.lutd); return o; }
- fx(c, tl, o) { for (const [id] of c.fxs || []) { const a = val(c, 'fx_' + id, tl) / 100; if (a > .004) o = this.r.effect(id, o, a, tl); } for (const [id, a] of animMods(c, tl).fx) o = this.r.effect(id, o, a, tl); return o; }
+ fx(c, tl, o) { for (const [id] of c.fxs || []) { const a = val(c, 'fx_' + id, tl) / 100; if (a > .004) o = this.r.effect(id, o, a, tl, c.d); } for (const [id, a] of animMods(c, tl).fx) o = this.r.effect(id, o, a, tl, c.d); return o; }
  mask(c, tl) { const m = c.mask; return m && m.t ? { mt: m.t, mp: [val(c, 'mx', tl) / 100, -val(c, 'my', tl) / 100, val(c, 'mw', tl) / 100, val(c, 'mh', tl) / 100], mq: [val(c, 'mr', tl) / 57.2958, val(c, 'mf', tl) / 100, m.inv ? 1 : 0], ...(m.t === 7 ? { pt: Float32Array.from({ length: 64 }, (_, i) => { const v = m.pts?.[i]; return v === undefined ? 0 : i % 2 ? .5 - v : v - .5; }), np: Math.min(32, (m.pts?.length || 0) / 2) } : {}) } : { mt: 0 }; }
  // Place a layer into a target. direct = blend straight onto it.
  place(c, t, W, H, cs, target, blend) {
@@ -83,7 +83,7 @@ export class Engine {
   const r = this.r, X = c.mat && cs.find(x => x.id === c.mat.id); if (!c.bm && !X) { this.place(c, t, W, H, cs, acc); return acc; }
   const L = r.get(acc.w, acc.h); this.place(c, t, W, H, cs, L); let m = null; if (X) { m = r.get(acc.w, acc.h); if (t >= X.s && t < X.s + X.d) this.place(X, t, W, H, cs, m); } const o = r.comp(L, acc, c.bm || 0, m, X ? c.mat.m : 0); r.put(L); r.put(m); return o;
  }
- render(t) { if (this.lost || !this.p) return; const a = this.comp(this.p.clips, t, this.p.w, this.p.h, this.p.bg); this.r.clear(null); this.r.copy(a, null); this.r.put(a); }
+ render(t) { if (this.lost || !this.p) return; const a = this.comp(this.p.clips, t, this.p.w, this.p.h, this.p.bg); const { gc, cv } = this; if (gc.width !== cv.width || gc.height !== cv.height) { gc.width = cv.width; gc.height = cv.height; } this.r.clear(null); this.r.copy(a, null); this.r.put(a); this.r.blit(this.cx, cv.width, cv.height); }
  draw() { if (!this.p || this.exp) return; if (!this.playing) { const k = new Set(); this.sync(this.p.clips, this.t, k); this.trim(k); } this.render(Math.min(this.t, Math.max(0, this.dur - .001))); this.onframe?.(); }
  seek(t) { this.t = clamp(t, 0, this.dur || 0); if (this.playing) { this.stopAudio(); this.startAudio(); } else this.later(); }
  // ---- playback ----

@@ -1,9 +1,10 @@
+import { FX2, TR2, FXLIB } from './fx.js';
 // WebGL2 compositor: every layer, effect, transition and colour tool is drawn here.
 const VS = `#version 300 es
 layout(location=0) in vec2 q;uniform mat4 M;uniform bool full;out vec2 v;
 void main(){v=q*.5+.5;gl_Position=full?vec4(q,0.,1.):M*vec4(q,0.,1.);}`;
 const HEAD = `#version 300 es
-precision highp float;precision highp sampler3D;in vec2 v;out vec4 o;uniform sampler2D S;uniform float t,a,asp;uniform vec2 px;
+precision highp float;precision highp sampler3D;in vec2 v;out vec4 o;uniform sampler2D S;uniform float t,a,asp,dd;uniform vec2 px;
 #define PI 3.14159265
 float h1(float n){return fract(sin(n*127.1)*43758.5453);}
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -17,7 +18,7 @@ const FXH = HEAD + `
 vec4 T(vec2 u){return texture(S,mir(u));}
 vec4 disc(vec2 u,float r){vec4 s=vec4(0);float w=0.;for(int i=0;i<36;i++){float f=float(i),d=sqrt(f/36.),g=f*2.39996;vec2 q=vec2(cos(g)/asp,sin(g))*d*r;float k=1.-d*.6;s+=texture(S,clamp(u+q,0.,1.))*k;w+=k;}return s/w;}
 float edge(vec2 u,float k){vec2 e=px*k;float x=lum(T(u+vec2(e.x,0)).rgb)-lum(T(u-vec2(e.x,0)).rgb),y=lum(T(u+vec2(0,e.y)).rgb)-lum(T(u-vec2(0,e.y)).rgb);return length(vec2(x,y));}
-`;
+` + FXLIB;
 // id: [label, group, GLSL body]. Inputs: v uv, t seconds, a strength 0..1
 export const EFFECTS = {
  blur:['Blur','Lens','o=disc(v,a*.09);'],
@@ -34,13 +35,13 @@ export const EFFECTS = {
  strobe:['Strobe','Light','o=texture(S,v);o.rgb=mix(o.rgb,vec3(o.a),step(.5,fract(t*8.))*a);'],
  flicker:['Flicker','Light','o=texture(S,v);o.rgb*=1.-a*.7*h1(floor(t*14.));'],
  rays:['Light rays','Light','o=texture(S,v);vec3 s=vec3(0);vec2 c=vec2(.5,1.1);for(int i=0;i<30;i++){vec3 q=T(mix(v,c,float(i)/30.*.7)).rgb;s+=max(q-.55,0.)*(1.-float(i)/30.);}o.rgb+=s/8.*a;'],
- glitch:['Glitch','Digital','float k=floor(t*12.);float b=floor(v.y*18.);float r=step(1.-a*.6,h2(vec2(b,k)));float x=(h2(vec2(b,k+3.))-.5)*r*.3*a;vec2 u=v+vec2(x,0);float s=a*.02*(1.+r*2.);o=T(u);o.r=T(u+vec2(s,0)).r;o.b=T(u-vec2(s,0)).b;'],
- rgb:['RGB split','Digital','vec2 d=vec2(cos(t*2.),sin(t*2.))*a*.035;o=T(v);o.r=T(v+d).r;o.b=T(v-d).b;'],
- vhs:['VHS','Digital','vec2 u=v;u.x+=(ns(vec2(v.y*60.,t*9.))-.5)*.012*a+step(.985,ns(vec2(v.y*3.-t*1.5,2.)))*.04*a;float s=.006*a;o=T(u);o.r=T(u+vec2(s,0)).r;o.b=T(u-vec2(s*1.6,0)).b;o.rgb*=1.-a*.18*step(.5,fract(v.y*220.));o.rgb+=(h2(v*900.+t)-.5)*.16*a*o.a;o.rgb=mix(o.rgb,o.rgb*vec3(1.06,.98,1.08)+.03,a);'],
- crt:['CRT screen','Digital','vec2 p=v-.5;p*=1.+dot(p,p)*a*.5;vec2 u=p+.5;o=T(u);o.rgb*=1.-a*.45*(.5+.5*sin(u.y*700.));o.rgb*=1.+a*.25*sin(u.x*vec3(900.,902.,904.));o*=step(abs(p.x),.5)*step(abs(p.y),.5);'],
- pixel:['Pixelate','Digital','float n=mix(320.,14.,sqrt(a));vec2 g=vec2(n,n/asp);o=texture(S,(floor(v*g)+.5)/g);'],
- tv:['TV static','Digital','o=texture(S,v);o.rgb=mix(o.rgb,vec3(h2(floor(v*vec2(asp,1)*260.)+fract(t)*91.))*o.a,a);'],
- scan:['Scan lines','Digital','o=texture(S,v);o.rgb*=1.-a*.6*step(.5,fract(v.y*140.-t*2.));'],
+ glitch:['Glitch','Glitch','float k=floor(t*12.);float b=floor(v.y*18.);float r=step(1.-a*.6,h2(vec2(b,k)));float x=(h2(vec2(b,k+3.))-.5)*r*.3*a;vec2 u=v+vec2(x,0);float s=a*.02*(1.+r*2.);o=T(u);o.r=T(u+vec2(s,0)).r;o.b=T(u-vec2(s,0)).b;'],
+ rgb:['RGB split','Glitch','vec2 d=vec2(cos(t*2.),sin(t*2.))*a*.035;o=T(v);o.r=T(v+d).r;o.b=T(v-d).b;'],
+ vhs:['VHS','Glitch','vec2 u=v;u.x+=(ns(vec2(v.y*60.,t*9.))-.5)*.012*a+step(.985,ns(vec2(v.y*3.-t*1.5,2.)))*.04*a;float s=.006*a;o=T(u);o.r=T(u+vec2(s,0)).r;o.b=T(u-vec2(s*1.6,0)).b;o.rgb*=1.-a*.18*step(.5,fract(v.y*220.));o.rgb+=(h2(v*900.+t)-.5)*.16*a*o.a;o.rgb=mix(o.rgb,o.rgb*vec3(1.06,.98,1.08)+.03,a);'],
+ crt:['CRT screen','Glitch','vec2 p=v-.5;p*=1.+dot(p,p)*a*.5;vec2 u=p+.5;o=T(u);o.rgb*=1.-a*.45*(.5+.5*sin(u.y*700.));o.rgb*=1.+a*.25*sin(u.x*vec3(900.,902.,904.));o*=step(abs(p.x),.5)*step(abs(p.y),.5);'],
+ pixel:['Pixelate','Glitch','float n=mix(320.,14.,sqrt(a));vec2 g=vec2(n,n/asp);o=texture(S,(floor(v*g)+.5)/g);'],
+ tv:['TV static','Glitch','o=texture(S,v);o.rgb=mix(o.rgb,vec3(h2(floor(v*vec2(asp,1)*260.)+fract(t)*91.))*o.a,a);'],
+ scan:['Scan lines','Glitch','o=texture(S,v);o.rgb*=1.-a*.6*step(.5,fract(v.y*140.-t*2.));'],
  shake:['Shake','Move','vec2 d=vec2(ns(vec2(t*16.,1.))-.5,ns(vec2(3.,t*16.))-.5)*a*.16;o=T(.5+(v-.5)*(1.-a*.08)+d);'],
  pulse:['Beat zoom','Move','float b=exp(-fract(t*2.)*5.);o=T(.5+(v-.5)*(1.-b*a*.35));'],
  wave:['Wave','Move','o=T(v+vec2(sin(v.y*14.+t*5.),cos(v.x*12.+t*4.))*a*.03);'],
@@ -67,7 +68,8 @@ export const EFFECTS = {
  grainfx:['Heavy grain','Retro','o=texture(S,v);o.rgb+=(h2(v*1200.+fract(t)*50.)-.5)*.6*a*o.a;'],
  night:['Night vision','Retro','o=texture(S,v);float l=lum(o.rgb)*1.6+.05;l+=(h2(v*800.+t)-.5)*.2;float d=length((v-.5)*vec2(asp,1));o.rgb=mix(o.rgb,vec3(.15,1.,.3)*l*smoothstep(.62,.45,d)*o.a,a);'],
  letter:['Cinema bars','Retro','o=texture(S,v);o=mix(o,vec4(0,0,0,1),step(.5-a*.16,abs(v.y-.5)));'],
- rain:['Rain glass','Retro','vec2 g=v*vec2(asp,1)*9.;g.y+=t*.6;vec2 i=floor(g),f=fract(g)-.5;f+=vec2(h2(i)-.5,h2(i+7.)-.5)*.6;float d=smoothstep(.22,.0,length(f));o=T(v+f*d*a*.25);o.rgb+=d*d*.15*a;']
+ rain:['Rain glass','Retro','vec2 g=v*vec2(asp,1)*9.;g.y+=t*.6;vec2 i=floor(g),f=fract(g)-.5;f+=vec2(h2(i)-.5,h2(i+7.)-.5)*.6;float d=smoothstep(.22,.0,length(f));o=T(v+f*d*a*.25);o.rgb+=d*d*.15*a;'],
+ ...FX2
 };
 const TRH = HEAD + `uniform sampler2D B;uniform float p;
 vec4 fa(vec2 u){return texture(S,u);}vec4 fb(vec2 u){return texture(B,u);}
@@ -105,7 +107,8 @@ export const TRANS = {
  glitch:['Glitch','Digital','float k=floor(p*14.),b=floor(v.y*16.),r=step(.45,h2(vec2(b,k)));vec2 u=v+vec2((h2(vec2(b,k+2.))-.5)*r*.4*sin(p*PI),0);float s=.03*sin(p*PI);float m=step(.5,p+(h2(vec2(b,k+5.))-.5)*.5);o=mx(u,u,m);o.r=mx(u+vec2(s,0),u+vec2(s,0),m).r;o.b=mx(u-vec2(s,0),u-vec2(s,0),m).b;'],
  pixel:['Pixel','Digital','float n=mix(220.,10.,sin(p*PI));vec2 g=vec2(n,n/asp),u=(floor(v*g)+.5)/g;o=mix(fa(u),fb(u),step(.5,p));'],
  rgb:['RGB pull','Digital','float s=sin(p*PI)*.12;vec4 c=mx(v,v,p),r=mx(v+vec2(s,0),v+vec2(s,0),p),b=mx(v-vec2(s,0),v-vec2(s,0),p);o=vec4(r.r,c.g,b.b,c.a);'],
- wave:['Wave','Art','float s=sin(p*PI);vec2 u=v+vec2(sin(v.y*20.+p*14.),cos(v.x*18.+p*12.))*.06*s;o=mx(u,u,p);']
+ wave:['Wave','Art','float s=sin(p*PI);vec2 u=v+vec2(sin(v.y*20.+p*14.),cos(v.x*18.+p*12.))*.06*s;o=mx(u,u,p);'],
+ ...TR2
 };
 const GRADE = `
 uniform float A[17];uniform float F[17];uniform float Fs;
@@ -133,7 +136,8 @@ export const FILTERS = {
  retro:f('Retro','Vintage',{fade:46,temp:18,sat:-18,sb:16}), kodak:f('Warm film','Vintage',{con:12,temp:14,fade:22,hr:16,sb:12}), polar:f('Instant','Vintage',{fade:34,con:10,hb:-22,sb:24,sat:-8}), sepia:f('Sepia','Vintage',{sat:-100,sr:30,hr:34,sb:-22,hb:-26,fade:16}), y2k:f('Y2K','Vintage',{exp:14,con:22,tint:14,temp:-14,sat:10}), bw:f('Black & white','Mono',{sat:-100,con:12}), silver:f('Silver','Mono',{sat:-100,fade:36,bri:4})
 };
 const SRC = HEAD + GRADE + `
-uniform vec4 crop;uniform vec2 flip;uniform float sharp,vig,grain;
+uniform vec4 crop;uniform vec2 flip,ori;vec4 TS(vec2 u){return texture(S,mix(u,1.-u,ori));}
+uniform float sharp,vig,grain;
 #ifdef KEY
 uniform vec3 kc;uniform vec3 kp;
 #endif
@@ -158,16 +162,16 @@ void main(){vec2 u=mix(crop.xy,crop.zw,mix(v,1.-v,flip));
 #ifdef FACE
  u=warp(u);
 #endif
- vec4 c=texture(S,u);
+ vec4 c=TS(u);
 #ifdef FACE
- {vec4 k=texture(K,u);float teeth=min(k.r,k.g),skin=k.r-teeth,lip=k.g-teeth;
- if(bt[0]>0.&&skin>.02){vec3 s=c.rgb;float w=1.;float r=P[7].x*.075;for(int i=0;i<24;i++){float g=float(i)*2.4,d=sqrt(float(i+1)/24.);vec3 q=texture(S,u+vec2(cos(g)/asp,sin(g))*r*d).rgb;vec3 e=q-c.rgb;float z=exp(-dot(e,e)*70.);s+=q*z;w+=z;}s/=w;c.rgb=mix(c.rgb,s+(c.rgb-s)*.18,skin*bt[0]);}
+ {vec4 k=texture(K,vec2(u.x,1.-u.y));float teeth=min(k.r,k.g),skin=k.r-teeth,lip=k.g-teeth;
+ if(bt[0]>0.&&skin>.02){vec3 s=c.rgb;float w=1.;float r=P[7].x*.075;for(int i=0;i<24;i++){float g=float(i)*2.4,d=sqrt(float(i+1)/24.);vec3 q=TS(u+vec2(cos(g)/asp,sin(g))*r*d).rgb;vec3 e=q-c.rgb;float z=exp(-dot(e,e)*70.);s+=q*z;w+=z;}s/=w;c.rgb=mix(c.rgb,s+(c.rgb-s)*.18,skin*bt[0]);}
  c.rgb=mix(c.rgb,1.-(1.-c.rgb)*(1.-c.rgb*.55),skin*bt[5]);
  float l=lum(c.rgb);c.rgb=mix(c.rgb,lipc*(l*1.5+.12),lip*bt[6]*.8);c.rgb=mix(c.rgb,mix(c.rgb,bluc*(l+.3),.6),k.b*bt[7]);
  c.rgb=mix(c.rgb,vec3(l*1.12+.05),teeth*bt[8]);}
 #endif
  vec3 q=c.a>0.?c.rgb/c.a:c.rgb;
- if(sharp>0.){vec3 n=texture(S,u+vec2(px.x,0)).rgb+texture(S,u-vec2(px.x,0)).rgb+texture(S,u+vec2(0,px.y)).rgb+texture(S,u-vec2(0,px.y)).rgb;q=clamp(q+(q*4.-n)*sharp*.6,0.,1.);}
+ if(sharp>0.){vec3 n=TS(u+vec2(px.x,0)).rgb+TS(u-vec2(px.x,0)).rgb+TS(u+vec2(0,px.y)).rgb+TS(u-vec2(0,px.y)).rgb;q=clamp(q+(q*4.-n)*sharp*.6,0.,1.);}
 #ifdef KEY
  {vec2 uv1=vec2(dot(q,vec3(-.169,-.331,.5)),dot(q,vec3(.5,-.419,-.081))),uv2=vec2(dot(kc,vec3(-.169,-.331,.5)),dot(kc,vec3(.5,-.419,-.081)));
  float d=distance(uv1,uv2),m=smoothstep(kp.x*.45,kp.x*.45+kp.y*.3+.005,d);float sp=1.-smoothstep(kp.x*.45,kp.x*.45+kp.z*.5+.01,d);q=mix(q,vec3(lum(q)),sp);c.a*=m;}
@@ -181,7 +185,7 @@ void main(){vec2 u=mix(crop.xy,crop.zw,mix(v,1.-v,flip));
 #endif
 #ifdef SEG
  {float m=smoothstep(.35,.65,texture(G,u).r);vec4 bg=vec4(0);
- if(segm>.5&&segm<1.5){vec3 s=vec3(0);for(int i=0;i<32;i++){float g=float(i)*2.4,d=sqrt(float(i)/32.);s+=texture(S,clamp(u+vec2(cos(g)/asp,sin(g))*d*.05,0.,1.)).rgb;}bg=vec4(s/32.,1);}
+ if(segm>.5&&segm<1.5){vec3 s=vec3(0);for(int i=0;i<32;i++){float g=float(i)*2.4,d=sqrt(float(i)/32.);s+=TS(clamp(u+vec2(cos(g)/asp,sin(g))*d*.05,0.,1.)).rgb;}bg=vec4(s/32.,1);}
  if(segm>1.5)bg=vec4(segc.rgb,1);
  float e=0.;if(segl.a>0.){for(int i=0;i<16;i++){float g=float(i)*.3927;e=max(e,texture(G,u+vec2(cos(g)/asp,sin(g))*segl.a*.03).r);}e=smoothstep(.4,.6,e);}
  vec4 f=vec4(q,c.a*m);bg=mix(bg,vec4(segl.rgb,1),e);float A2=f.a+bg.a*(1.-f.a);q=A2>0.?(f.rgb*f.a+bg.rgb*bg.a*(1.-f.a))/A2:q;c.a=A2;}
@@ -221,7 +225,7 @@ export class Renderer {
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  gl.disable(gl.DEPTH_TEST); this.blank = this.mk(1, 1);
+  gl.disable(gl.DEPTH_TEST); this.blank = this.mk(1, 1); this.inv = this.probe();
  }
  prog(key, src) {
   let p = this.progs[key]; if (p) return p;
@@ -250,9 +254,9 @@ export class Renderer {
   const gl = this.gl; let r = this.tex.get(key);
   if (r && ver !== undefined && r.ver === ver) return r;
   if (!r) { r = { tex: gl.createTexture() }; this.tex.set(key, r); if (this.tex.size > 40) { const [k, d] = this.tex.entries().next().value; gl.deleteTexture(d.tex); this.tex.delete(k); } }
-  gl.bindTexture(gl.TEXTURE_2D, r.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  gl.bindTexture(gl.TEXTURE_2D, r.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); r.kind = src.tagName || 'BITMAP';
   try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); r.w = w; r.h = h; r.ver = ver; } catch (e) { console.warn('upload', e.message); r.w = r.w || 2; r.h = r.h || 2; }
-  this.par(); return r;
+  this.par(); r.up = true; return r;
  }
  data(key, arr, w, h, ch, ver) { // raw bytes: segmentation masks and curves
   const gl = this.gl; let r = this.tex.get(key); if (r && ver !== undefined && r.ver === ver) return r;
@@ -284,12 +288,26 @@ export class Renderer {
   }
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0);
  }
- source(s, w, h, d, U) { const r = this.get(w, h); this.pass('src' + d.join(), SRC.replace('\n', '\n' + d.map(x => `#define ${x}\n`).join('')), r, { S: s, px: [1 / s.w, 1 / s.h], asp: s.w / s.h, ...U }); return r; }
- effect(id, s, amt, t) { const e = EFFECTS[id]; if (!e) return s; const r = this.get(s.w, s.h); this.pass('fx' + id, FXH + `void main(){${e[2]}}`, r, { S: s, t, a: amt, asp: s.w / s.h, px: [1 / s.w, 1 / s.h] }); this.put(s); return r; }
+ source(s, w, h, d, U) { const r = this.get(w, h); this.pass('src' + d.join(), SRC.replace('\n', '\n' + d.map(x => `#define ${x}\n`).join('')), r, { S: s, px: [1 / s.w, 1 / s.h], asp: s.w / s.h, ori: s.up ? s.ori?.[s.kind] || TOPDOWN : NOFLIP, ...U }); return r; }
+ effect(id, s, amt, t, dd = 3) { const e = EFFECTS[id]; if (!e) return s; const r = this.get(s.w, s.h); this.pass('fx' + id, FXH + `void main(){${e[2]}}`, r, { S: s, t, dd, a: amt, asp: s.w / s.h, px: [1 / s.w, 1 / s.h] }); this.put(s); return r; }
  trans(id, A, B, p, t) { const e = TRANS[id] || TRANS.dissolve, r = this.get(A.w, A.h); this.pass('tr' + id, TRH + `void main(){${e[2]}}`, r, { S: A, B, p, t, asp: A.w / A.h, px: [1 / A.w, 1 / A.h] }); return r; }
  layer(s, target, U, blend = 1) { this.pass('layer', LAYER, target, { S: s, ...U }, blend); }
  copy(s, target, a = 1, blend) { this.pass('copy', COPY, target, { S: s, a }, blend); }
  comp(s, back, bm, X, xm) { const r = this.get(back.w, back.h); this.pass('comp', COMP, r, { S: s, B: back, bm, X: X || this.blank, xm: xm || 0 }); this.put(back); return r; }
+ // Some phones hand the finished picture over upside down. Draw a known picture once and look.
+ probe() {
+  const gl = this.gl, c = this.canvas, w = c.width, h = c.height; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, h >> 1, w, h); gl.clearColor(1, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.scissor(0, 0, w, h >> 1); gl.clearColor(0, 0, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
+  const q = document.createElement('canvas'); q.width = q.height = 8; const x = q.getContext('2d'); x.drawImage(c, 0, 0, 8, 8); const d = x.getImageData(4, 1, 1, 1).data; return d[2] > d[0] + 60;
+ }
+ blit(x, w, h) { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); if (this.inv) x.setTransform(1, 0, 0, -1, 0, h); x.drawImage(this.canvas, 0, 0, w, h); x.setTransform(1, 0, 0, 1, 0, 0); }
+ // Compare what the graphics chip got with what the browser shows, and remember any flip for this kind of picture.
+ check(r, src) {
+  r.ori ||= {}; r.tries ||= {}; const k = r.kind; if (r.ori[k] || (r.tries[k] = (r.tries[k] || 0) + 1) > 12) return; const N = 24, q = this.ck ||= Object.assign(document.createElement('canvas'), { width: N, height: N }), x = this.cx ||= q.getContext('2d', { willReadFrequently: true });
+  x.clearRect(0, 0, N, N); x.drawImage(src, 0, 0, N, N); const A = x.getImageData(0, 0, N, N).data, o = this.source(r, N, N, [], { crop: [0, 0, 1, 1], flip: NOFLIP, ori: TOPDOWN, A: Z17, F: Z17, Fs: 0, sharp: 0, vig: 0, grain: 0, t: 0 }), B = this.read(o); this.put(o); const L = (d, i) => d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2], sc = [0, 0, 0, 0];
+  for (let y = 0; y < N; y++) for (let z = 0; z < N; z++) { const l = L(A, y * N + z); for (let m = 0; m < 4; m++) sc[m] += Math.abs(l - L(B, (m & 1 ? y : N - 1 - y) * N + (m & 2 ? N - 1 - z : z))); }
+  const n = N * N * 3, b = sc.indexOf(Math.min(...sc)), rest = Math.min(...sc.filter((_, i) => i !== b)); if (rest / n < 3 || rest < sc[b] * 1.35) return; r.ori[k] = [b & 2 ? 1 : 0, b & 1 ? 0 : 1]; if (b) console.info('Fixed picture direction', k, b);
+ }
  read(r) { const gl = this.gl, d = new Uint8Array(r.w * r.h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, r.fb); gl.readPixels(0, 0, r.w, r.h, gl.RGBA, gl.UNSIGNED_BYTE, d); return d; }
 }
+const TOPDOWN = [0, 1], NOFLIP = [0, 0], Z17 = new Float32Array(17);
 const INT = new Set(['mt', 'np', 'bm', 'xm', 'nf']), FA = new Set(['A', 'F', 'bt']), V2 = new Set(['P', 'pt']);
