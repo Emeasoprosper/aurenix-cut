@@ -1,0 +1,8 @@
+android 15
+id None
+/dev/block/dm-46 5.8G 5.6G  4.2M 100% /data/user/0
+0 ['At a glance', 'Mon, Dec 28', 'Home', 'Phone', 'Messages', 'Gmail', 'Chrome', 'Camera', 'Google search', 'Google app', 'Voice search', 'Google Lens']
+1 ['At a glance', 'Mon, Dec 28', 'Home', 'Phone', 'Messages', 'Gmail', 'Chrome', 'Camera', 'Google search', 'Google app', 'Voice search', 'Google Lens']
+2 ['At a glance', 'Mon, Dec 28', 'Home', 'Phone', 'Messages', 'Gmail', 'Chrome', 'Camera', 'Google search', 'Google app', 'Voice search', 'Google Lens']
+3 ['At a glance', 'Mon, Dec 28', 'Home', 'Phone', 'Messages', 'Gmail', 'Chrome', 'Camera', 'Google search', 'Google app', 'Voice search', 'Google Lens']
+installed: 
