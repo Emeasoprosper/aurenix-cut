@@ -1,0 +1,10 @@
+android 14
+/dev/block/dm-40 5.8G 631M  5.0G  11% /data/user/0
+files ['Downloads', 'Images', 'Audio', 'Videos', 'Files in Downloads', 'List view', 'Show roots', 'Downloads', 'Search', 'More options', 'AurenixCut.apk', '9.28 MB', '3:14\u202fAM']
+tapped True
+0 ['com.android.providers.media', 'For your security, your phone currently isn’t allowed to install unknown apps from this source. You can change this in Settings.', 'Cancel', 'Settings']
+1 ['com.android.providers.media', 'For your security, your phone currently isn’t allowed to install unknown apps from this source. You can change this in Settings.', 'Cancel', 'Settings']
+2 ['com.android.providers.media', 'For your security, your phone currently isn’t allowed to install unknown apps from this source. You can change this in Settings.', 'Cancel', 'Settings']
+3 ['com.android.providers.media', 'For your security, your phone currently isn’t allowed to install unknown apps from this source. You can change this in Settings.', 'Cancel', 'Settings']
+after ['com.android.providers.media', 'For your security, your phone currently isn’t allowed to install unknown apps from this source. You can change this in Settings.', 'Cancel', 'Settings']
+installed: 
