@@ -1,0 +1,13 @@
+ok   webview: Chrome/113.0.5672.136 true true (0.2s)
+ok   open practice: 5 clips, brightness 116725 (16.1s)
+ok   play: reached 5.1 (7.6s)
+ok   direction: red,blue then red,blue (11.7s)
+ok   every effect: 194 effects and 69 transitions (49.5s)
+ok   export: 320185 bytes (19.2s)
+ok   saved in gallery: yes (0.1s)
+ok   effects panel: Face (0.1s)
+GRAB g1 [5.585333333333333,[[4,false,2.005726],[4,false,3.331577],[4,false,4.685333]]]
+GRAB g2 [180,320]
+SMOKE END
+-rw-r--r-- 1 runner runner 10164067 Dec 28 13:51 AurenixCut.apk
+-rw-r--r-- 1 runner runner 10164067 Dec 28 13:51 debug.apk
