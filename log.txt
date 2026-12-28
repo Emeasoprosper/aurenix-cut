@@ -1,0 +1,9 @@
+android 15
+id 1000000016
+/dev/block/dm-46 5.8G 5.2G  446M  93% /data/user/0
+0 ['Aurenix Cut', 'Do you want to install this app?', 'Cancel', 'Install']
+1 ['Aurenix Cut', 'Do you want to install this app?', 'Cancel', 'Install']
+2 ['Aurenix Cut', 'Do you want to install this app?', 'Cancel', 'Install']
+3 ['Aurenix Cut', 'Do you want to install this app?', 'Cancel', 'Install']
+after ['Aurenix Cut', 'Do you want to install this app?', 'Cancel', 'Install']
+installed: 
