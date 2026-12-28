@@ -13,6 +13,7 @@ export const setOwn = (a, b) => { const c = s => { if (!s) return null; const k 
 const load = i => imgs[i] ||= (() => { const m = new Image(); m.src = `/media/s${i + 1}.jpg`; m.decode().then(() => { pics[i] = m; }, () => { }); return m; })();
 const pic = i => { i = (i % PICS + PICS) % PICS; load(i); return pics[i]; };
 export const ready = i => Promise.all([load(i % PICS).decode().catch(() => { })]);
+addEventListener('freshgpu', () => R?.gl.getExtension('WEBGL_lose_context')?.loseContext());
 function gl() { if (R) return R; if (dead) return null; try { cv = h('canvas'); cv.width = W; cv.height = H; R = new Renderer(cv); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); R = null; dead = 1; setTimeout(() => { dead = 0; }, 1500); }); } catch { dead = 1; } return R; }
 const up = (s, key, v) => R.upload(key, s, s.naturalWidth || s.width, s.naturalHeight || s.height, v);
 const F = {}, grade = id => F[id] ||= new Float32Array(GK.map(k => (FILTERS[id][2][k] || 0) / 100));
