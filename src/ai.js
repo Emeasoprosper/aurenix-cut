@@ -1,9 +1,10 @@
 // On-device AI: face markers, person cutout, captions, voices, tracking, stabilising.
 import { reader } from './engine.js';
 import { clamp } from './core.js';
-const S = {}, last = new Map(); let clock = 1, vis;
+const small = {}, S = {}, last = new Map(); let clock = 1, vis;
 const lib = async () => vis ||= (async () => { const m = await import('@mediapipe/tasks-vision'); return { m, f: await m.FilesetResolver.forVisionTasks('/vendor/wasm') }; })().catch(e => { vis = null; throw e; });
-const make = async (k, cls, model, o) => S[k] ||= (async () => { const { m, f } = await lib(), go = d => m[cls].createFromOptions(f, { baseOptions: { modelAssetPath: '/vendor/models/' + model, delegate: d }, runningMode: 'VIDEO', ...o }); let r; try { r = await go('GPU'); } catch { r = await go('CPU'); } S[k + 'R'] = r; return r; })().catch(e => { delete S[k]; throw new Error('Could not load the AI model. Connect to the internet once, then try again.'); });
+const make = async (k, cls, model, o) => S[k] ||= (async () => { const { m, f } = await lib(), go = d => m[cls].createFromOptions(f, { baseOptions: { modelAssetPath: '/vendor/models/' + model, delegate: d }, runningMode: 'VIDEO', ...o }); const r = await go('CPU'); S[k + 'R'] = r; // The GPU mode returns empty results on some Android phones
+ return r; })().catch(e => { delete S[k]; throw new Error('Could not load the AI model. Connect to the internet once, then try again.'); });
 const wantsFace = c => c.beauty || c.prop && c.prop !== 'none';
 export const AI = {
  wants: c => (c.type === 'video' || c.type === 'image') && (c.seg || wantsFace(c)),
@@ -13,7 +14,7 @@ export const AI = {
  ready: c => (!c.seg || S.segR) && (!wantsFace(c) || S.faceR),
  stamp: src => src.currentTime ?? (src.tagName ? NaN : 0),
  faces(src, id) { const k = 'f' + id, t = AI.stamp(src), l = last.get(k); if (l && l.t === t && l.src === src) return l.v; let v = l?.v || []; try { v = S.faceR.detectForVideo(src, clock += 33).faceLandmarks; } catch (e) { console.warn(e.message); } last.set(k, { t, v, src }); return v; },
- segment(src, id) { const k = 's' + id, t = AI.stamp(src), l = last.get(k); if (l && l.t === t && l.src === src) return l.v; let v = l?.v; try { S.segR.segmentForVideo(src, clock += 33, r => { const m = r.confidenceMasks.at(-1), a = m.getAsFloat32Array(), w = m.width, h = m.height, d = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d[(h - 1 - y) * w + x] = a[y * w + x] * 255; v = { d, w, h }; }); } catch (e) { console.warn(e.message); } last.set(k, { t, v, src }); return v; }
+ segment(src, id) { const k = 's' + id, t = AI.stamp(src), l = last.get(k); if (l && l.t === t && l.src === src) return l.v; let v = l?.v; const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height, sm = small[id] ||= document.createElement('canvas'), k2 = Math.min(1, 384 / Math.max(sw, sh)); sm.width = Math.round(sw * k2); sm.height = Math.round(sh * k2); sm.getContext('2d', { willReadFrequently: true }).drawImage(src, 0, 0, sm.width, sm.height); try { S.segR.segmentForVideo(sm, clock += 33, r => { const m = r.confidenceMasks.at(-1), a = m.getAsFloat32Array(), w = m.width, h = m.height, d = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d[(h - 1 - y) * w + x] = a[y * w + x] * 255; v = { d, w, h }; }); } catch (e) { console.warn(e.message); } last.set(k, { t, v, src }); return v; }
 };
 // Walk the frames of a clip at a small size
 export async function walk(c, w, fps, fn, prog, sig = {}) { const r = await reader(c, { width: w }), n = Math.max(2, Math.floor((c.out - c.in) * fps)), cv = document.createElement('canvas'); let x; for (let i = 0; i < n; i++) { if (sig.stop) break; const t = c.in + i / fps, f = await r.next(t); if (!f) continue; const fw = f.videoWidth || f.width, fh = f.videoHeight || f.height; if (!x) { cv.width = w; cv.height = Math.round(w * fh / fw); x = cv.getContext('2d', { willReadFrequently: true }); } x.drawImage(f, 0, 0, cv.width, cv.height); if (await fn(cv, x, t, i) === false) break; prog?.((i + 1) / n); if (i % 5 === 0) await new Promise(r => setTimeout(r)); } r.end(); }
@@ -30,4 +31,8 @@ export async function sceneCuts(c, prog) { let p; const d = []; await walk(c, 48
 let wk; const jobs = new Map(); let jn = 0;
 function job(msg, prog, tr = []) { if (!wk) { wk = new Worker('/speech.js', { type: 'module' }); wk.onmessage = ({ data: d }) => { const j = jobs.get(d.id); if (!j) return; if (d.p !== undefined) j.prog?.(d.p, d.s); else { jobs.delete(d.id); d.err ? j.no(new Error(d.err)) : j.ok(d.r); } }; wk.onerror = e => { e.preventDefault(); jobs.forEach(j => j.no(new Error('The speech tool needs internet the first time. Check your data and try again.'))); jobs.clear(); wk = null; }; } return new Promise((ok, no) => { const id = ++jn; jobs.set(id, { ok, no, prog }); wk.postMessage({ id, ...msg }, tr); }); }
 export async function captions(buf, lang, big, prog) { const o = new OfflineAudioContext(1, Math.ceil(buf.duration * 16000), 16000), s = o.createBufferSource(); s.buffer = buf; s.connect(o.destination); s.start(); const a = (await o.startRendering()).getChannelData(0).slice(); return job({ do: 'asr', a, lang, big }, prog, [a.buffer]); }
+// On Android the phone's own voices are used: nothing to download, and they work offline
+const app = window.AndroidApp, said = new Map(); let sn = 0; window.nativeVoice = (id, b64, err) => { const j = said.get(id); said.delete(id); if (j) err ? j[1](new Error(err)) : j[0](b64); };
+export const phoneVoices = async () => { for (let i = 0; i < 20; i++) { const r = JSON.parse(app.voices()); if (r.length) return r; await new Promise(r => setTimeout(r, 300)); } return []; };
+export async function phoneSpeak(text, voice) { const id = ++sn, b = await new Promise((ok, no) => { said.set(id, [ok, no]); app.speak(id, text, voice); }); return new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: 'audio/wav' }); }
 export const speak = (text, voice, prog) => job({ do: 'tts', text, voice }, prog);

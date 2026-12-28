@@ -14,6 +14,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
 import android.util.Base64;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -32,7 +35,10 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Collections;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** Shows the editor, which ships inside the app, and connects it to the phone's files, microphone and gallery. */
@@ -44,6 +50,8 @@ public class MainActivity extends Activity {
   private PermissionRequest mic;
   private final Map<Integer, Save> saves = Collections.synchronizedMap(new HashMap<>());
   private int next = 1;
+  private TextToSpeech tts;
+  private volatile boolean ttsReady;
 
   private static class Save { OutputStream out; Uri uri; File file; String mime; }
 
@@ -73,7 +81,7 @@ public class MainActivity extends Activity {
     web.evaluateJavascript("window.goBack ? goBack() : false", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
   }
 
-  @Override protected void onDestroy() { if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
+  @Override protected void onDestroy() { if (tts != null) tts.shutdown(); if (web != null) { web.destroy(); web = null; } super.onDestroy(); }
 
   private static String mime(String p) {
     String e = p.substring(p.lastIndexOf('.') + 1);
@@ -173,6 +181,54 @@ public class MainActivity extends Activity {
   /** Called by the editor. Files arrive in small pieces so long videos do not fill the memory. */
   private class Bridge {
     @JavascriptInterface public boolean debug() { return MainActivity.this.debug(); }
+
+    /** The phone's offline voices as JSON, Nigerian English first. Empty while the engine is starting. */
+    @JavascriptInterface public String voices() {
+      if (tts == null) {
+        tts = new TextToSpeech(MainActivity.this, st -> ttsReady = st == TextToSpeech.SUCCESS);
+        return "[]";
+      }
+      if (!ttsReady || tts.getVoices() == null) return "[]";
+      List<Voice> l = new ArrayList<>();
+      for (Voice v : tts.getVoices()) if (!v.isNetworkConnectionRequired() && !v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) l.add(v);
+      l.sort((a, b) -> { int d = rank(a) - rank(b); return d != 0 ? d : (a.getLocale().getDisplayName(Locale.ENGLISH) + a.getName()).compareTo(b.getLocale().getDisplayName(Locale.ENGLISH) + b.getName()); });
+      org.json.JSONArray out = new org.json.JSONArray();
+      Map<String, Integer> count = new HashMap<>();
+      try {
+        for (Voice v : l) {
+          String n = v.getLocale().getDisplayName(Locale.ENGLISH);
+          int k = count.merge(n, 1, Integer::sum);
+          out.put(new org.json.JSONObject().put("id", v.getName()).put("name", n + " " + k));
+        }
+      } catch (org.json.JSONException e) { return "[]"; }
+      return out.toString();
+    }
+
+    private int rank(Voice v) {
+      String c = v.getLocale().getCountry(), g = v.getLocale().getLanguage();
+      return c.equals("NG") ? 0 : g.equals("en") ? 1 : 2;
+    }
+
+    @JavascriptInterface public void speak(int id, String text, String voice) {
+      File f = new File(getCacheDir(), "voice" + id + ".wav");
+      if (!ttsReady) { spoken(id, f, "Turn on Text to speech in your phone settings first."); return; }
+      for (Voice v : tts.getVoices()) if (v.getName().equals(voice)) tts.setVoice(v);
+      tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+        @Override public void onStart(String u) { }
+        @Override public void onDone(String u) { spoken(id, f, null); }
+        @Override public void onError(String u) { spoken(id, f, "The phone could not make that voice. Try another one."); }
+      });
+      if (text.length() > TextToSpeech.getMaxSpeechInputLength()) { spoken(id, f, "That text is too long. Split it into parts."); return; }
+      if (tts.synthesizeToFile(text, null, f, "u" + id) != TextToSpeech.SUCCESS) spoken(id, f, "The phone could not make that voice. Try another one.");
+    }
+
+    private void spoken(int id, File f, String error) {
+      String b = "";
+      if (error == null) try { b = Base64.encodeToString(java.nio.file.Files.readAllBytes(f.toPath()), Base64.NO_WRAP); } catch (IOException e) { error = "The voice file could not be read."; }
+      f.delete();
+      String js = "nativeVoice(" + id + ",'" + b + "'," + (error == null ? "null" : org.json.JSONObject.quote(error)) + ")";
+      runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+    }
 
     @JavascriptInterface public void keepOn(boolean on) {
       runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
