@@ -1,12 +1,12 @@
 name: Android app
 on:
   push:
-    branches: [main]
+    branches: [diag]
     paths-ignore: ['README.md']
   workflow_dispatch:
 permissions:
   contents: write
-concurrency: { group: app, cancel-in-progress: true }
+concurrency: { group: diag, cancel-in-progress: true }
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -67,16 +67,5 @@ jobs:
         if: always()
         run: |
           mkdir -p results && ls -la *.apk >> results/log.txt; cd results
-          git init -q -b ci-results && git add -A && git -c user.name=aurenix-build -c user.email=actions@users.noreply.github.com commit -qm "Test results for ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-results
-      - name: Publish the download
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          V=$(node -p "require('./package.json').version")
-          grep -q "SMOKE PASS" results/log.txt || { echo "::error::The app did not pass its phone test, so it was not published"; exit 1; }
-          if [ "$CHANNEL" = release ]; then
-            gh release create "v$V" AurenixCut.apk --title "Aurenix Cut $V" --notes "Download AurenixCut.apk on your Android phone, open it, and tap Install." --latest 2>/dev/null || gh release upload "v$V" AurenixCut.apk --clobber
-          else
-            gh release delete test --yes --cleanup-tag 2>/dev/null || true
-            gh release create test AurenixCut.apk --prerelease --title "Test build $V" --notes "For testing only. Uninstall it before installing the real release."
-          fi
+          git init -q -b ci-diag && git add -A && git -c user.name=aurenix-build -c user.email=actions@users.noreply.github.com commit -qm "Test results for ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-diag
