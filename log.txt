@@ -1,0 +1,54 @@
+13
+a.apk: 1 file pushed, 0 skipped. 29.5 MB/s (9283746 bytes in 0.300s)
+Result: Bundle[{}]
+Row: 0 _id=1000000002, _data=/storage/emulated
+Row: 1 _id=1000000003, _data=/storage/emulated/0
+Row: 2 _id=1000000004, _data=/storage/emulated/0/Music
+Row: 3 _id=1000000005, _data=/storage/emulated/0/Podcasts
+Row: 4 _id=1000000006, _data=/storage/emulated/0/Ringtones
+Row: 5 _id=1000000007, _data=/storage/emulated/0/Alarms
+Row: 6 _id=1000000008, _data=/storage/emulated/0/Notifications
+Row: 7 _id=1000000009, _data=/storage/emulated/0/Pictures
+Row: 8 _id=1000000010, _data=/storage/emulated/0/Movies
+Row: 9 _id=1000000011, _data=/storage/emulated/0/Download
+Row: 10 _id=1000000012, _data=/storage/emulated/0/DCIM
+Row: 11 _id=1000000013, _data=/storage/emulated/0/Documents
+Row: 12 _id=1000000014, _data=/storage/emulated/0/Audiobooks
+Row: 13 _id=1000000015, _data=/storage/emulated/0/Recordings
+Row: 14 _id=1000000016, _data=/storage/emulated/0/Download/AurenixCut.apk
+Row: 15 _id=1000000017, _data=/storage/emulated/0/Android
+Row: 16 _id=1000000018, _data=/storage/emulated/0/Android/media
+media id 1000000016
+Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=application/vnd.android.package-archive flg=0x1 }
+UI hierchary dumped to: /sdcard/u.xml
+text=""
+text="Home settings"
+text="Wallpaper &amp; style"
+text="Widgets"
+LOG
+12-28 03:06:47.845   484  2059 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=content://media/... typ=application/vnd.android.package-archive flg=0x10000001 cmp=com.google.android.packageinstaller/com.android.packageinstaller.InstallStart} from uid 2000
+12-28 03:06:48.000   484  2059 V SplashScreenExceptionList: SplashScreen checking exception for package com.google.android.packageinstaller (target sdk:33) -> false
+12-28 03:06:48.190  4457  4457 E InstallStart: Requesting uid 2000 needs to declare permission android.permission.REQUEST_INSTALL_PACKAGES
+12-28 03:06:49.581   484   747 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:49.581   484   747 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:49.582   484   747 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:49.586   484   747 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:49.587   484   747 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:51.097   484   484 E DeviceConfig: Parsing int failed for location_mode
+12-28 03:06:55.957   484  1727 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:55.960   484  1069 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:58.988   484  2059 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:59.705   484  2042 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:07:00.213  1277  2985 W PackageParser: Unknown element under <manifest>: queries at /data/user_de/0/com.google.android.gms/app_chimera/m/00000000/AdsDynamite.apk Binary XML file line #15
+12-28 03:07:00.396  1277  2985 W PackageParser: Unknown element under <manifest>: queries at /data/user_de/0/com.google.android.gms/app_chimera/m/00000004/DynamiteModulesC.apk Binary XML file line #15
+ADB
+Performing Streamed Install
+Success
+Starting: Intent { cmp=com.aurenix.cut/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.aurenix.cut/.MainActivity
+TotalTime: 1391
+WaitTime: 1438
+Complete
+    versionName=109.0.5414.123
