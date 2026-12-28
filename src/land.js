@@ -6,7 +6,7 @@ const mine = $(`[data-p="${ios ? 'iPhone/iPad' : droid ? 'Android' : 'Desktop'}"
 const warn = t => { const w = $('#warn'); w.textContent = t; w.hidden = false; };
 const outside = () => inapp && (warn(`You are inside another app, which can block the download. Open the menu and choose “Open in ${ios ? 'Safari' : 'Chrome'}”, then try again.`), $('#install').scrollIntoView(), true);
 const pwa = async () => { if (outside()) return; if (ev) { ev.prompt(); await ev.userChoice; ev = null; return; } warn('Use Chrome or Edge, then click the install icon in the address bar. If it is already installed, open it from your apps.'); $('#install').scrollIntoView(); };
-const got = () => { if (inapp) outside(); else warn('Downloading. Open the file when it finishes, then tap Install.'); };
+const got = () => { if (inapp) outside(); else warn('Downloading. When it finishes, open it from your Files or Downloads app and tap Install.'); };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; }); addEventListener('appinstalled', () => warn('Installed. Open Aurenix Cut from your apps.'));
 for (const x of document.querySelectorAll('[data-apk]')) { x.href = APK; x.addEventListener('click', got); } $('[data-pwa]').onclick = pwa;
 for (const x of document.querySelectorAll('[data-get]')) if (droid) { x.href = APK; x.textContent = x.classList.contains('sm') ? 'Download' : 'Download for Android'; x.addEventListener('click', got); } else if (!ios) x.onclick = e => { e.preventDefault(); pwa(); };

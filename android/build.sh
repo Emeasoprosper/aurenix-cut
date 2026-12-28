@@ -13,5 +13,5 @@ javac -nowarn -source 11 -target 11 -classpath "$JAR" -d "$W/cls" $(find android
 "$BT/d8" --release --lib "$JAR" --min-api 26 --output "$W/dex" $(find "$W/cls" -name '*.class')
 (cd "$W/dex" && zip -q "$W/a.apk" classes.dex)
 "$BT/zipalign" -f -p 4 "$W/a.apk" "$W/b.apk"
-"$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass env:KEY_PASS --out "$OUT" "$W/b.apk"
+"$BT/apksigner" sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --ks "$KEYSTORE" --ks-pass env:KEY_PASS --out "$OUT" "$W/b.apk"
 "$BT/apksigner" verify --print-certs "$OUT" | head -3; ls -la "$OUT"
