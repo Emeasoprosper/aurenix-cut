@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
-    if (genuine()) { open(); return; }
+    if (genuine()) { open(); takeSignIn(getIntent()); return; }
     android.widget.TextView t = new android.widget.TextView(this);
     t.setText("This copy of Aurenix Cut has been changed by someone else, so it will not open. Delete it and get the real app from aurenix-cut.vercel.app");
     t.setTextSize(18); t.setTextColor(0xFFEDF2F4); t.setBackgroundColor(0xFF12171B); t.setGravity(android.view.Gravity.CENTER); t.setPadding(64, 64, 64, 64);
@@ -99,6 +99,52 @@ public class MainActivity extends Activity {
     web.setWebChromeClient(new Chrome());
     setContentView(web);
     web.loadUrl("https://" + HOST + "/app");
+  }
+
+  /** The one-time code that comes back from the browser after Google sign-in. Useless without the secret kept in the app. */
+  private String signIn = "";
+
+  private void takeSignIn(Intent i) {
+    Uri u = i == null ? null : i.getData();
+    if (u == null || !"aurenixcut".equals(u.getScheme()) || !"signin".equals(u.getHost())) return;
+    String c = u.getQueryParameter("code");
+    if (c == null || !c.matches("[A-Za-z0-9._-]{20,1200}")) return;
+    signIn = c;
+    if (web != null) web.evaluateJavascript("window.takeSignIn && takeSignIn()", null);
+  }
+
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); takeSignIn(i); }
+
+  private static final String BOX = "aurenix-secrets";
+
+  private static javax.crypto.SecretKey box() throws java.security.GeneralSecurityException, IOException {
+    java.security.KeyStore ks = java.security.KeyStore.getInstance("AndroidKeyStore");
+    ks.load(null);
+    if (ks.getKey(BOX, null) == null) {
+      javax.crypto.KeyGenerator g = javax.crypto.KeyGenerator.getInstance("AES", "AndroidKeyStore");
+      g.init(new android.security.keystore.KeyGenParameterSpec.Builder(BOX, android.security.keystore.KeyProperties.PURPOSE_ENCRYPT | android.security.keystore.KeyProperties.PURPOSE_DECRYPT)
+        .setBlockModes("GCM").setEncryptionPaddings("NoPadding").setKeySize(256).build());
+      g.generateKey();
+    }
+    return (javax.crypto.SecretKey) ks.getKey(BOX, null);
+  }
+
+  private static final Map<String, String[]> APPS = new HashMap<>();
+  static {
+    APPS.put("tiktok", new String[]{"com.zhiliaoapp.musically", "com.ss.android.ugc.trill"});
+    APPS.put("instagram", new String[]{"com.instagram.android"});
+    APPS.put("whatsapp", new String[]{"com.whatsapp", "com.whatsapp.w4b"});
+    APPS.put("youtube", new String[]{"com.google.android.youtube"});
+    APPS.put("facebook", new String[]{"com.facebook.katana", "com.facebook.lite"});
+    APPS.put("x", new String[]{"com.twitter.android"});
+    APPS.put("telegram", new String[]{"org.telegram.messenger"});
+  }
+  private volatile String shareTo = "";
+
+  private String installed(String app) {
+    String[] l = APPS.get(app);
+    if (l != null) for (String p : l) if (getPackageManager().getLaunchIntentForPackage(p) != null) return p;
+    return null;
   }
 
   private boolean debug() { return (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0; }
@@ -257,6 +303,34 @@ public class MainActivity extends Activity {
       runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
     }
 
+    @JavascriptInterface public String signInCode() { String c = signIn; signIn = ""; return c; }
+
+    @JavascriptInterface public String seal(String s) {
+      try {
+        javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        c.init(javax.crypto.Cipher.ENCRYPT_MODE, box());
+        return Base64.encodeToString(c.getIV(), Base64.NO_WRAP) + "." + Base64.encodeToString(c.doFinal(s.getBytes(java.nio.charset.StandardCharsets.UTF_8)), Base64.NO_WRAP);
+      } catch (java.security.GeneralSecurityException | IOException | RuntimeException e) { return ""; }
+    }
+
+    @JavascriptInterface public String unseal(String s) {
+      try {
+        String[] p = s.split("\\.");
+        javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        c.init(javax.crypto.Cipher.DECRYPT_MODE, box(), new javax.crypto.spec.GCMParameterSpec(128, Base64.decode(p[0], Base64.NO_WRAP)));
+        return new String(c.doFinal(Base64.decode(p[1], Base64.NO_WRAP)), java.nio.charset.StandardCharsets.UTF_8);
+      } catch (java.security.GeneralSecurityException | IOException | RuntimeException e) { return ""; }
+    }
+
+    /** Which of the known apps are on this phone, as a comma list. */
+    @JavascriptInterface public String shareApps() {
+      StringBuilder b = new StringBuilder();
+      for (String a : new String[]{"tiktok", "whatsapp", "instagram", "youtube", "facebook", "x", "telegram"}) if (installed(a) != null) b.append(b.length() > 0 ? "," : "").append(a);
+      return b.toString();
+    }
+
+    @JavascriptInterface public void shareWith(String app) { shareTo = APPS.containsKey(app) ? app : ""; }
+
     @JavascriptInterface public void shareText(String t) {
       Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t);
       runOnUiThread(() -> { try { startActivity(Intent.createChooser(i, null)); } catch (ActivityNotFoundException ignored) { } });
@@ -331,7 +405,12 @@ public class MainActivity extends Activity {
     private void send(Uri u, String m) {
       Intent i = new Intent(Intent.ACTION_SEND).setType(m).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
       i.setClipData(ClipData.newRawUri("", u));
-      runOnUiThread(() -> startActivity(Intent.createChooser(i, "Share")));
+      String to = installed(shareTo);
+      shareTo = "";
+      runOnUiThread(() -> {
+        if (to != null) try { startActivity(new Intent(i).setPackage(to)); return; } catch (ActivityNotFoundException ignored) { }
+        startActivity(Intent.createChooser(i, "Share"));
+      });
     }
   }
 }

@@ -9,6 +9,14 @@ Video editor for Android (APK), iPhone and computers (installable web app). `/` 
 3. In Settings, Environment Variables, add `ADMIN_SETUP_CODE` with a long secret of your own.
 4. Redeploy. Open `/admin`, enter the setup code once, and create your owner password.
 
+## Google sign-in
+
+1. In Google Cloud Console, create an OAuth client ID of type **Web application**.
+2. Add your site address under Authorised JavaScript origins.
+3. In Vercel add `GOOGLE_CLIENT_ID` with that ID, then redeploy. No client secret is needed.
+
+Sign-in opens in the normal browser, because Google blocks it inside apps. The server checks Google's signature, then hands the app a one-time code that only that app can use.
+
 ## Android app
 
 Every push to `main` builds `AurenixCut.apk`, tests it on an emulator, and publishes it under Releases. Add a repository secret called `SIGN_PASS` (16 characters or more) once, and never change or lose it: phones only accept updates signed with the same key. Raise `version` in `package.json` for each new release. After the website is live, put its address in `site.json` so the app can use online search and usage counts.

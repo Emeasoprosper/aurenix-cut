@@ -3,7 +3,9 @@ import { h } from './ui.js';
 import { Renderer, FILTERS, GK, EFFECTS } from './gl.js';
 import { clamp, ANIM, LOOPS, noise1 } from './core.js';
 import * as D from './draw.js';
-const W = 132, H = 176, Z = new Float32Array(17), PICS = 8, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+import { drawMG, newMG } from './mg.js';
+import { solid } from './engine.js';
+const W = 132, H = 176, Z = new Float32Array(24), PICS = 8, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let R, cv, dead = 0; const pics = [], live = new Set(), imgs = [];
 let own = null, ownB = null, ver = 1;
 // Show previews on the person's own picture when there is one
@@ -23,7 +25,8 @@ export const fxTile = (recipe, fl, n = 0) => (x, w, hh, t) => { const s = own ||
 export const filterTile = (id, n = 0) => (x, w, hh) => { const s = own || pic(n); if (!s) return false; if (!gl()) return plain(s, x, w, hh); show(base(s, own ? 'own' : 'p' + n % PICS, own ? ver : 0, id), x, w, hh); };
 export const transTile = (id, n = 0) => (x, w, hh, t) => { const A = own || pic(n), B = ownB || pic(n + 1); if (!A || !B) return false; if (!gl()) return plain(t % 2.4 < 1 ? A : B, x, w, hh); const q = t % 2.4, p = clamp((q - .55) / .9, 0, 1), a = base(A, own ? 'own' : 'p' + n % PICS, own ? ver : 0), b = base(B, ownB ? 'ownB' : 'p' + (n + 1) % PICS, ownB ? ver : 0), o = R.trans(id, a, b, p, t); R.put(a); R.put(b); show(o, x, w, hh); };
 // One frame of a template preview: a shot, and the next one while they change over
-export function frame(a, b, x, w, hh) { const A = pic(a.pic), B = b && pic(b.pic); if (!A || b && !B) return false; if (!gl()) return plain(A, x, w, hh); const one = (q, s) => { let o = base(s, 'p' + q.pic % PICS, 0, q.fl, q.zoom, .75); for (const [id, k] of q.fx) o = R.effect(id, o, k / 100, q.t, q.d); return o; }; let o = one(a, A); if (b) { const n = one(b, B), t = R.trans(b.tr, o, n, clamp(b.p, 0, 1), a.t); R.put(o); R.put(n); o = t; } show(o, x, w, hh); }
+export const TW = W, TH = H; export const scratch = () => h2d().x;
+export function frame(a, b, x, w, hh, d3) { const A = pic(a.pic), B = b && pic(b.pic); if (!A || b && !B) return false; if (!gl()) return plain(A, x, w, hh); const one = (q, s) => { let o = base(s, 'p' + q.pic % PICS, 0, q.fl, q.zoom, .75); for (const [id, k] of q.fx) o = R.effect(id, o, k / 100, q.t, q.d); return o; }; let o = one(a, A); if (b) { const n = one(b, B), t = R.trans(b.tr, o, n, clamp(b.p, 0, 1), a.t); R.put(o); R.put(n); o = t; } if (d3) { const f = H * 1.5, Q = new DOMMatrix([2 / W, 0, 0, 0, 0, 2 / H, 0, 0, 0, 0, 0, -1 / f, 0, 0, 0, 1]); R.clear(null, [.08, .13, .17]); for (const q of solid({ d3: { t: d3, sp: 50 } }, a.t, { Q, F: new DOMMatrix(), hx: W * .2, hy: H * .2 })) R.layer(o, null, { M: q.M.toFloat32Array(), a: q.a, dk: q.dk, sz: [W, H], rad: .06, mt: 0 }, 1); R.put(o); R.blit(x, w, hh); return; } show(o, x, w, hh); }
 const back = (x, w, hh) => { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.fillStyle = '#0d1215'; x.fillRect(0, 0, w, hh); };
 // Clip animations: the picture itself moves the way the clip will
 export const animTile = (id, kind, n = 0) => (x, w, hh, t) => {
@@ -56,3 +59,8 @@ function loop(now) { raf = 0; if (document.hidden) { setTimeout(kick, 400); retu
 let k = 0; export const canvas = (fn, o = {}) => { const c = h('canvas', { width: o.w || 108, height: o.h || 144, 'aria-hidden': 'true' }); c.x = c.getContext('2d'); c.fn = fn; c.once = o.once; c.off = o.sync ? 0 : (k++ % 7) * .31; see().observe(c); return c; };
 export const tile = (label, fn, o = {}) => h('button', { class: 'tile' + (o.on ? ' on' : '') + (o.wide ? ' wd' : ''), 'aria-pressed': !!o.on, 'aria-label': label, onclick: o.click }, h('span', { class: 'tp' }, canvas(fn, { w: o.wide ? 168 : 108, h: o.wide ? 84 : 144, once: o.once })), h('span', { class: 'tn' }, label));
 export const none = (on, click) => h('button', { class: 'tile' + (on ? ' on' : ''), 'aria-pressed': on, onclick: click }, h('span', { class: 'tp no in' }, '✕'), h('span', { class: 'tn' }, 'None'));
+
+export const kinTile = (id, tx) => { let f0; const c = { d: 2.4, kin: { id, pace: .75 }, tx: { ...D.TX, ...tx, b: 1, size: 100, sw: (tx.sw || 0), t: 'WAIT for the best part' } }; return (x, w, hh, t) => { if (!f0) { f0 = 1; D.loadFont(tx.font); } const o = D.drawText(c, Math.min(t % 2.8, 2.39), .36); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#5a2a24'; x.fillRect(0, 0, w, hh); const r = Math.min(w * 1.1 / o.width, hh * 1.15 / o.height, 1); x.drawImage(o, (w - o.width * r) / 2, (hh - o.height * r) / 2, o.width * r, o.height * r); }; };
+export const mgTile = id => { const g = newMG(id); return (x, w, hh, t) => { const T = t % 3.6, o = drawMG({ d: 3.4, mg: g }, Math.min(T, 3.39), .3), r = Math.min(w * .94 / o.width, hh * .94 / o.height); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = id === 'rings' ? '#f2f3f4' : '#33424d'; x.fillRect(0, 0, w, hh); x.drawImage(o, (w - o.width * r) / 2, (hh - o.height * r) / 2, o.width * r, o.height * r); }; };
+// The same 3D maths as the editor
+export const solidTile = (id, n) => (x, w, hh, t) => { const s = own || pic(n); if (!s) return false; if (!gl()) return plain(s, x, w, hh); const o = base(s, own ? 'own' : 'p' + n % PICS, own ? ver : 0), k = id === 'gate' ? .5 : id === 'block' ? .32 : .22, f = H * 1.5, Q = new DOMMatrix([2 / W, 0, 0, 0, 0, 2 / H, 0, 0, 0, 0, 0, -1 / f, 0, 0, 0, 1]); R.clear(null, [.2, .26, .3]); for (const q of solid({ d3: { t: id, sp: 55 } }, t % 60, { Q, F: new DOMMatrix(), hx: W * k, hy: H * k })) R.layer(o, null, { M: q.M.toFloat32Array(), a: q.a, dk: q.dk, sz: [W, H], rad: .08, mt: 0 }, 1); R.put(o); R.blit(x, w, hh); };

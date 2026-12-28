@@ -1,0 +1,8 @@
+// Runs in the normal browser, because Google does not allow sign-in inside an app's own web view.
+const $ = s => document.querySelector(s), q = new URLSearchParams(location.search), c = q.get('c') || '', app = q.get('app') === 'phone', say = t => { $('#m').textContent = t; };
+(async () => {
+ if (!/^[\w-]{43}$/.test(c)) return say('Open the app and tap Sign in with Google from there.');
+ const { gid } = await (await fetch('/api/config?s=' + Math.floor(Date.now() / 6e4))).json(); if (!gid) return say('Google sign-in is not switched on yet.');
+ const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onerror = () => say('Google could not be reached. Check your data and try again.');
+ s.onload = () => { google.accounts.id.initialize({ client_id: gid, nonce: c, callback: async r => { $('#b').hidden = true; say('Checking'); try { const x = await fetch('/api/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: r.credential, challenge: c }) }), j = await x.json(); if (!x.ok) throw new Error(j.error); const to = app ? 'aurenixcut://signin?code=' + j.code : '/app?code=' + j.code; say('Signed in. Going back to the app.'); const a = document.createElement('a'); a.className = 'btn'; a.href = to; a.textContent = 'Open Aurenix Cut'; $('#g').append(a); location.href = to; } catch (e) { say(e.message || 'Something went wrong. Try again.'); $('#b').hidden = false; } } }); google.accounts.id.renderButton($('#b'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with' }); }; document.head.append(s);
+})().catch(() => say('Check your data and try again.'));

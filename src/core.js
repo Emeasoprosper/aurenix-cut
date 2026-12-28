@@ -2,7 +2,7 @@
 export const uid = () => Math.random().toString(36).slice(2, 10);
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const DEF = { x: 0, y: 0, scale: 100, sx: 100, sy: 100, rot: 0, rx: 0, ry: 0, z: 0, ax: 0, ay: 0, op: 100, vol: 100, rad: 0,
- bri: 0, con: 0, sat: 0, exp: 0, temp: 0, tint: 0, hue: 0, hi: 0, sh: 0, fade: 0, vib: 0, sr: 0, sg: 0, sb: 0, hr: 0, hg: 0, hb: 0, sharp: 0, vig: 0, grain: 0, fs: 100,
+ whi: 0, blk: 0, dhz: 0, gam: 0, gr: 0, gg: 0, gb: 0, cla: 0, bri: 0, con: 0, sat: 0, exp: 0, temp: 0, tint: 0, hue: 0, hi: 0, sh: 0, fade: 0, vib: 0, sr: 0, sg: 0, sb: 0, hr: 0, hg: 0, hb: 0, sharp: 0, vig: 0, grain: 0, fs: 100,
  mx: 0, my: 0, mw: 60, mh: 60, mr: 0, mf: 5, trim: 100, reveal: 100 };
 const bz = (x1, y1, x2, y2) => x => { let u = x; for (let i = 0; i < 8; i++) { const v = 1 - u, X = 3 * v * v * u * x1 + 3 * v * u * u * x2 + u * u * u - x, d = 3 * v * v * x1 + 6 * v * u * (x2 - x1) + 3 * u * u * (1 - x2); if (Math.abs(X) < 1e-4 || !d) break; u = clamp(u - X / d, 0, 1); } const v = 1 - u; return 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u; };
 const bounce = x => { const n = 7.5625, d = 2.75; return x < 1 / d ? n * x * x : x < 2 / d ? n * (x -= 1.5 / d) * x + .75 : x < 2.5 / d ? n * (x -= 2.25 / d) * x + .9375 : n * (x -= 2.625 / d) * x + .984375; };
@@ -56,12 +56,17 @@ export const CURVES = { montage: ['Montage', [1, 1, 4, 4, .5, .5, 1]], hero: ['H
 const N = 120;
 export function curveTab(cv) { const k = cv.join(); if (cache.has('c' + k)) return cache.get('c' + k); const s = [0]; let a = 0; for (let i = 0; i < N; i++) { const x = (i + .5) / N * (cv.length - 1), j = Math.floor(x), f = EASE.ease(x - j); a += cv[j] + (cv[Math.min(j + 1, cv.length - 1)] - cv[j]) * f; s.push(a); } const r = { mean: a / N, s: s.map(v => v / a) }; cache.set('c' + k, r); return r; }
 export const isAV = c => c.type === 'video' || c.type === 'audio';
-export function fixDur(c) { if (isAV(c)) c.d = Math.max(.05, (c.out - c.in) / (c.curve ? curveTab(c.curve).mean : c.speed || 1)); return c; }
+// Seconds of real footage in a clip. c.x is how much longer it was dragged; that part repeats or plays back and forth.
+export const baseDur = c => Math.max(.05, (c.out - c.in) / (c.curve ? curveTab(c.curve).mean : c.speed || 1));
+export function fixDur(c) { if (isAV(c)) { if (!(c.x > .02)) delete c.x; c.d = baseDur(c) + (c.x || 0); } return c; }
+// Where we are inside the repeat: [local time, going backwards?]
+export function fold(c, tl) { if (!c.x) return [tl, false]; const b = baseDur(c); if (tl < b) return [tl, false]; if (c.lp === 'hold') return [b - .001, false]; const n = Math.floor(tl / b), q = tl - n * b; return c.lp === 'loop' || n % 2 === 0 ? [q, false] : [b - q, true]; }
 export function srcTime(c, tl) {
- let u = clamp(tl / c.d, 0, 1); if (c.curve) { const s = curveTab(c.curve).s, x = u * N, i = Math.min(N - 1, Math.floor(x)); u = s[i] + (s[i + 1] - s[i]) * (x - i); }
+ const b = c.x ? baseDur(c) : c.d; if (c.x) tl = fold(c, tl)[0];
+ let u = clamp(tl / b, 0, 1); if (c.curve) { const s = curveTab(c.curve).s, x = u * N, i = Math.min(N - 1, Math.floor(x)); u = s[i] + (s[i + 1] - s[i]) * (x - i); }
  if (c.rev) u = 1 - u; return c.in + u * (c.out - c.in);
 }
-export const rateAt = (c, tl) => c.curve ? (srcTime({ ...c, rev: 0 }, tl + .02) - srcTime({ ...c, rev: 0 }, tl - .02)) / (Math.min(c.d, tl + .02) - Math.max(0, tl - .02)) : c.speed || 1;
+export const rateAt = (c, tl) => c.x && tl >= baseDur(c) ? (c.lp === 'loop' ? rateAt({ ...c, x: 0, d: baseDur(c) }, fold(c, tl)[0]) : 0) : c.curve ? (srcTime({ ...c, rev: 0 }, tl + .02) - srcTime({ ...c, rev: 0 }, tl - .02)) / (Math.min(c.d, tl + .02) - Math.max(0, tl - .02)) : c.speed || 1;
 // ---- timeline ----
 export function layout(cs) {
  let t = 0; const main = cs.filter(c => c.tr === 0);
@@ -114,3 +119,6 @@ export async function unpack(f) {
 export function parseSrt(s) { return s.replace(/\r/g, '').split(/\n\n+/).map(b => { const m = b.match(/(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)[^\n]*\n([\s\S]+)/); if (!m) return; const t = i => +m[i] * 3600 + +m[i + 1] * 60 + +m[i + 2] + +m[i + 3] / 1000; return { s: t(1), e: t(5), text: m[9].replace(/<[^>]+>/g, '').trim() }; }).filter(Boolean); }
 export function toSrt(cs) { const f = t => new Date(t * 1000).toISOString().slice(11, 23).replace('.', ','); return cs.map((c, i) => `${i + 1}\n${f(c.s)} --> ${f(c.s + c.d)}\n${c.tx.t}\n`).join('\n'); }
 export function parseCube(s) { let n = 0; const d = []; for (const l of s.split('\n')) { const m = l.match(/^LUT_3D_SIZE\s+(\d+)/); if (m) n = +m[1]; else if (/^\s*[-\d.]/.test(l)) { const v = l.trim().split(/\s+/).map(Number); if (v.length === 3) d.push(...v.map(x => Math.round(clamp(x, 0, 1) * 255)), 255); } } if (!n || d.length !== n ** 3 * 4) throw new Error('This .cube file is not a 3D LUT'); return { n, d }; }
+
+// From a point on the screen (-1..1) back to a point on a flat layer (-1..1), through any turn or 3D tilt
+export function unproject(M, x, y) { const a = M.m11 - x * M.m14, b = M.m21 - x * M.m24, e = x * M.m44 - M.m41, c = M.m12 - y * M.m14, d = M.m22 - y * M.m24, f = y * M.m44 - M.m42, D = a * d - b * c || 1e-9; return [(e * d - b * f) / D, (a * f - e * c) / D]; }

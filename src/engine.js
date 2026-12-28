@@ -1,6 +1,7 @@
 // Frame building, live preview, and frame-accurate export.
 import { Input, BlobSource, ALL_FORMATS, CanvasSink, Output, Mp4OutputFormat, WebMOutputFormat, MovOutputFormat, BufferTarget, StreamTarget, CanvasSource, AudioBufferSource, canEncodeVideo, canEncodeAudio } from 'mediabunny';
 import { Renderer, FILTERS, GK, hex, BLENDS } from './gl.js';
+import * as MG from './mg.js';
 import { db, val, animMods, srcTime, rateAt, total, clamp, layout, noise1 } from './core.js';
 import * as D from './draw.js';
 import * as A from './audio.js';
@@ -27,8 +28,8 @@ export class Engine {
   let L = tr(c, tl, m); while (P && n++ < 6) { L = mul(tr(P, T - P.s, animMods(P, T - P.s)), L); P = P.par && cs.find(x => x.id === P.par); }
   if (cam) { const q = T - cam.s; const z = val(cam, 'z', q) * k * 5, V = new DOMMatrix().translateSelf(0, 0, z).rotateAxisAngleSelf(1, 0, 0, -val(cam, 'rx', q)).rotateAxisAngleSelf(0, 1, 0, -val(cam, 'ry', q)).rotateAxisAngleSelf(0, 0, 1, val(cam, 'rot', q)).scaleSelf(val(cam, 'scale', q) / 100, val(cam, 'scale', q) / 100, 1).translateSelf(-val(cam, 'x', q) / 100 * W, val(cam, 'y', q) / 100 * H, 0); L = mul(V, L); }
   const st = c.stab && c.st !== 0 ? stabAt(c, srcTime(c, tl)) : null; let sc = 1; if (st) { L.translateSelf(st[0] * g.w, -st[1] * g.h); sc = 1 + (c.st || 12) / 100; }
-  L.translateSelf(-val(c, 'ax', tl) / 100 * g.w, val(c, 'ay', tl) / 100 * g.h); L.scaleSelf(g.w / 2 * sc, g.h / 2 * sc, 1);
-  const f = Math.max(W, H) * 1.4, Q = new DOMMatrix([2 / W, 0, 0, 0, 0, 2 / H, 0, 0, 0, 0, 0, -1 / f, 0, 0, 0, 1]); return { M: mul(Q, L), m };
+  L.translateSelf(-val(c, 'ax', tl) / 100 * g.w, val(c, 'ay', tl) / 100 * g.h); const F = L; L = new DOMMatrix(L); L.scaleSelf(g.w / 2 * sc, g.h / 2 * sc, 1);
+  const f = Math.max(W, H) * 1.4, Q = new DOMMatrix([2 / W, 0, 0, 0, 0, 2 / H, 0, 0, 0, 0, 0, -1 / f, 0, 0, 0, 1]); return { M: mul(Q, L), m, Q, F, hx: g.w / 2 * sc, hy: g.h / 2 * sc };
  }
  corners(c, t = this.t) { const { M } = this.geom(c, t - c.s, this.p.w, this.p.h, this.p.clips, this.cam(this.p.clips, t, c), t); return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => { const p = M.transformPoint(new DOMPoint(x, y)); return [p.x / p.w * .5 + .5, .5 - p.y / p.w * .5]; }); }
  cam(cs, t, c) { return c.type === 'camera' || c.nocam ? null : cs.find(x => x.type === 'camera' && !x.hide && t >= x.s && t < x.s + x.d); }
@@ -44,13 +45,15 @@ export class Engine {
    if (c.type === 'text') { const an = D.textAnimated(c, tl); ver = an ? undefined : JSON.stringify(c.tx) + kd + (c.cap ? 1 : 0) + document.fonts.size; const old = r.tex.get(c.id); if (!an && old && old.ver === ver) { s = old; } else o = D.drawText(c, tl, kd); gw = 0; }
    else if (c.type === 'sticker') { ver = c.em + kd; const old = r.tex.get(c.id); if (old && old.ver === ver) s = old; else o = D.drawEmoji(c.em, kd); }
    else if (c.type === 'shape') { const tq = val(c, 'trim', tl); ver = JSON.stringify(c.sh) + kd + tq; const old = r.tex.get(c.id); if (old && old.ver === ver) s = old; else o = D.drawShape(c, kd, tq); }
+   else if (c.type === 'mg') { o = MG.drawMG(c, tl, kd); }
    else if (c.type === 'parts') { o = D.drawParticles(c.pt, tl, W, H, (c.amt ?? 100) / 100); gw = W; gh = H; }
    else if (c.type === 'draw') { const rv = val(c, 'reveal', tl); ver = c.st1.length + ':' + rv + ':' + (c.st1.at(-1)?.pts.length || 0); o = D.drawDoodle(c.st1, W, H, rv); gw = W; gh = H; } else return null;
    if (o) s = r.upload(c.id, o, o.width, o.height, ver); if (!gw) { gw = s.w / kd * k; gh = s.h / kd * k; }
   }
   c._g = { w: gw, h: gh }; const cr = c.crop || [0, 0, 1, 1], g = this.grade(c, tl), d = [], U = { crop: [cr[0], 1 - cr[3], cr[2], 1 - cr[1]], flip: [c.fx1 ? 1 : 0, c.fy1 ? 1 : 0], t: tl, ...g.U };
   if (g.curve) { d.push('CURVE'); U.C = g.curve; } if (g.lut) { d.push('LUT'); U.L = g.lut; U.la = (c.la ?? 100) / 100; }
-  if (c.key) { d.push('KEY'); U.kc = hex(c.key.c); U.kp = [c.key.s / 100, c.key.f / 100, c.key.d / 100]; }
+  if (g.hsl) { d.push('HSL'); U.HS = g.hsl; } if (c.swap) { d.push('SWAP'); U.w0 = hex(c.swap.a); U.w1 = hex(c.swap.b); U.wp = [c.swap.s / 100, c.swap.f / 100]; }
+  if (c.key) { d.push('KEY'); U.kb = c.key.b ? [...hex(c.key.b), 1] : [0, 0, 0, 0]; U.kc = hex(c.key.c); U.kp = [c.key.s / 100, c.key.f / 100, c.key.d / 100]; }
   const asp = s.w / s.h; let faces = null; if (src && (c.seg || c.beauty || c.prop && c.prop !== 'none') && AI.ready(c)) {
    if (c.seg) { const m = AI.segment(src, c.id, this.exp); if (m) { d.push('SEG'); U.G = r.data('seg' + c.id, m.d, m.w, m.h, 1); U.segm = { cut: 0, blur: 1, color: 2 }[c.seg.m]; U.segc = [...hex(c.seg.c || '#00c853'), 1]; U.segl = [...hex(c.seg.lc || '#ffffff'), (c.seg.l || 0) / 100]; } }
    if (c.beauty || c.prop) faces = AI.faces(src, c.id, this.exp);
@@ -61,12 +64,12 @@ export class Engine {
   if (faces?.length && c.prop && c.prop !== 'none') { const pw = Math.min(900, o.w), pc = D.drawProps(c.prop, faces, pw, pw / asp, tl, src), pt = r.upload('pr' + c.id, pc, pc.width, pc.height); const cx = U.crop; const f2 = r.source(pt, o.w, o.h, [], { crop: cx, flip: U.flip, A: ZERO, F: ZERO, Fs: 0, sharp: 0, vig: 0, grain: 0, t: 0 }); r.copy(f2, o, 1, 1); r.put(f2); }
   return this.fx(c, tl, o);
  }
- grade(c, tl) { const A2 = new Float32Array(GK.map(k => val(c, k, tl) / 100)), f = FILTERS[c.fl] ? FILTERS[c.fl][2] : null, r = this.r, o = { U: { A: A2, F: new Float32Array(GK.map(k => (f && f[k] || 0) / 100)), Fs: f ? val(c, 'fs', tl) / 100 : 0, sharp: val(c, 'sharp', tl) / 100, vig: val(c, 'vig', tl) / 100, grain: val(c, 'grain', tl) / 100 } }; if (c.cv) o.curve = r.data('cv' + c.id, curveBytes(c.cv), 256, 1, 4, JSON.stringify(c.cv)); if (c.lutd) o.lut = r.lut('lut' + c.lut, c.lutd); return o; }
- fx(c, tl, o) { for (const [id] of c.fxs || []) { const a = val(c, 'fx_' + id, tl) / 100; if (a > .004) o = this.r.effect(id, o, a, tl, c.d); } for (const [id, a] of animMods(c, tl).fx) o = this.r.effect(id, o, a, tl, c.d); return o; }
+ grade(c, tl) { const A2 = new Float32Array(GK.map(k => val(c, k, tl) / 100)), f = FILTERS[c.fl] ? FILTERS[c.fl][2] : null, r = this.r, o = { U: { A: A2, F: new Float32Array(GK.map(k => (f && f[k] || 0) / 100)), Fs: f ? val(c, 'fs', tl) / 100 : 0, sharp: val(c, 'sharp', tl) / 100, cla: val(c, 'cla', tl) / 100, vig: val(c, 'vig', tl) / 100, grain: val(c, 'grain', tl) / 100 } }; if (c.cv) o.curve = r.data('cv' + c.id, curveBytes(c.cv), 256, 1, 4, JSON.stringify(c.cv)); if (c.hsl) { const h = new Float32Array(24); for (const i in c.hsl) h.set(c.hsl[i].map(v => v / 100), i * 3); o.hsl = h; } if (c.lutd) o.lut = r.lut('lut' + c.lut, c.lutd); return o; }
+ fx(c, tl, o) { for (const [id] of c.fxs || []) { const a = val(c, 'fx_' + id, tl) / 100; if (a > .004) { const v = (c.fv?.[id] ?? 100) / 100; o = this.r.effect(id, o, a, tl * v, c.d * v); } } for (const [id, a] of animMods(c, tl).fx) o = this.r.effect(id, o, a, tl, c.d); return o; }
  mask(c, tl) { const m = c.mask; return m && m.t ? { mt: m.t, mp: [val(c, 'mx', tl) / 100, -val(c, 'my', tl) / 100, val(c, 'mw', tl) / 100, val(c, 'mh', tl) / 100], mq: [val(c, 'mr', tl) / 57.2958, val(c, 'mf', tl) / 100, m.inv ? 1 : 0], ...(m.t === 7 ? { pt: Float32Array.from({ length: 64 }, (_, i) => { const v = m.pts?.[i]; return v === undefined ? 0 : i % 2 ? .5 - v : v - .5; }), np: Math.min(32, (m.pts?.length || 0) / 2) } : {}) } : { mt: 0 }; }
  // Place a layer into a target. direct = blend straight onto it.
  place(c, t, W, H, cs, target, blend) {
-  const tl = t - c.s, o = this.content(c, tl, W, H, t); if (!o) return false; const cam = this.cam(cs, t, c), one = (q, a, bl) => { const { M, m } = this.geom(c, q - c.s, W, H, cs, cam, q); const op = clamp(val(c, 'op', q - c.s) / 100, 0, 1) * clamp(m.op, 0, 1); this.r.layer(o, target, { M: M.toFloat32Array(), a: op * a, sz: [c._g.w, c._g.h], rad: val(c, 'rad', tl) / 100, ...this.mask(c, tl) }, bl); };
+  const tl = t - c.s, o = this.content(c, tl, W, H, t); if (!o) return false; const cam = this.cam(cs, t, c), one = (q, a, bl) => { const G = this.geom(c, q - c.s, W, H, cs, cam, q), { M, m } = G; const op = clamp(val(c, 'op', q - c.s) / 100, 0, 1) * clamp(m.op, 0, 1); if (c.d3?.t) { for (const f of solid(c, q - c.s, G)) this.r.layer(o, target, { M: f.M.toFloat32Array(), a: op * a * (f.a ?? 1), dk: f.dk || 0, sz: [c._g.w, c._g.h], rad: val(c, 'rad', tl) / 100, ...this.mask(c, tl) }, bl); return; } this.r.layer(o, target, { M: M.toFloat32Array(), a: op * a, sz: [c._g.w, c._g.h], rad: val(c, 'rad', tl) / 100, ...this.mask(c, tl) }, bl); };
   if (c.shd) { const { M } = this.geom(c, tl, W, H, cs, cam, t), S = new DOMMatrix([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, (c.shd.x || 0) / 50, -(c.shd.y ?? 2) / 50, 0, 1]); let b = this.r.source(o, o.w, o.h, [], { crop: [0, 0, 1, 1], flip: [0, 0], A: BLACK, F: ZERO, Fs: 0, sharp: 0, vig: 0, grain: 0, t: 0 }); b = this.r.effect('blur', b, (c.shd.b ?? 20) / 100, 0); this.r.layer(b, target, { M: mul(S, M).toFloat32Array(), a: (c.shd.a ?? 60) / 100 * val(c, 'op', tl) / 100, sz: [c._g.w, c._g.h], rad: val(c, 'rad', tl) / 100, mt: 0 }, 1); this.r.put(b); }
   if (c.mb) { const n = 18, tmp = this.r.get(target ? target.w : this.cv.width, target ? target.h : this.cv.height), bk = target; target = tmp; for (let i = 0; i < n; i++) one(clamp(t + (i / (n - 1) - .5) * c.mb / 100 * .06, c.s, c.s + c.d), 1 / n, 2); target = bk; this.r.copy(tmp, target, 1, 1); this.r.put(tmp); } else one(t, 1, 1);
   this.r.put(o); return true;
@@ -76,7 +79,7 @@ export class Engine {
   if (bg && bg.t === 'color') r.clear(acc, hex(bg.c)); if (bg && bg.t === 'blur' && main[0]) { const c = main[0], o = this.content(c, t - c.s, W, H, t); if (o) { const s = Math.max(W / c._g.w, H / c._g.h) * 1.1, M = new DOMMatrix().scaleSelf(c._g.w * s / W, c._g.h * s / H); r.clear(acc, [0, 0, 0]); const b = r.effect('blur', o, .9, 0); r.layer(b, acc, { M: M.toFloat32Array(), a: 1, mt: 0, rad: 0, sz: [1, 1] }, 1); r.put(b); } }
   if (main.length > 1 && main[0].trn) { const [a, b] = main, A1 = r.get(w, h), B1 = r.get(w, h); this.place(a, t, W, H, cs, A1); this.place(b, t, W, H, cs, B1); const o = r.trans(a.trn.id, A1, B1, clamp((t - b.s) / a.td, 0, 1), t); r.copy(o, acc, 1, 1); r.put(A1); r.put(B1); r.put(o); } else if (main[0]) acc = this.lay(main[0], t, W, H, cs, acc);
   for (const c of cs.filter(c => c.tr > 0 && on(c) && c.type !== 'audio').sort((a, b) => a.tr - b.tr)) { if (c.type === 'camera' || c.type === 'null' || mattes.has(c.id)) continue;
-   if (c.type === 'adjust') { const tl = t - c.s, g = this.grade(c, tl), d = []; if (g.curve) { d.push('CURVE'); g.U.C = g.curve; } if (g.lut) { d.push('LUT'); g.U.L = g.lut; g.U.la = (c.la ?? 100) / 100; } let o = r.source(acc, w, h, d, { crop: [0, 0, 1, 1], flip: [0, 0], t: tl, ...g.U }); o = this.fx(c, tl, o); r.layer(o, acc, { a: val(c, 'op', tl) / 100, sz: [W, H], rad: 0, ...this.mask(c, tl) }, 1); r.put(o); } else acc = this.lay(c, t, W, H, cs, acc); }
+   if (c.type === 'adjust') { const tl = t - c.s, g = this.grade(c, tl), d = []; if (g.curve) { d.push('CURVE'); g.U.C = g.curve; } if (g.hsl) { d.push('HSL'); g.U.HS = g.hsl; } if (c.swap) { d.push('SWAP'); g.U.w0 = hex(c.swap.a); g.U.w1 = hex(c.swap.b); g.U.wp = [c.swap.s / 100, c.swap.f / 100]; } if (g.lut) { d.push('LUT'); g.U.L = g.lut; g.U.la = (c.la ?? 100) / 100; } let o = r.source(acc, w, h, d, { crop: [0, 0, 1, 1], flip: [0, 0], t: tl, ...g.U }); o = this.fx(c, tl, o); r.layer(o, acc, { a: val(c, 'op', tl) / 100, sz: [W, H], rad: 0, ...this.mask(c, tl) }, 1); r.put(o); } else acc = this.lay(c, t, W, H, cs, acc); }
   return acc;
  }
  lay(c, t, W, H, cs, acc) {
@@ -112,18 +115,32 @@ export class Engine {
   } finally { its.forEach(i => i.end?.()); this.exp = null; this.cv.width = ow[0]; this.cv.height = ow[1]; wl?.release?.(); window.AndroidApp?.keepOn(false); this.later(); }
  }
 }
-const ZERO = new Float32Array(17), BLACK = Float32Array.from(ZERO); BLACK[0] = -30;
+const ZERO = new Float32Array(24), BLACK = Float32Array.from(ZERO); BLACK[0] = -30;
 export function curveBytes(cv) { const b = new Uint8Array(1024), f = (a, x) => { const p = x * (a.length - 1), i = Math.min(a.length - 2, p | 0), t = p - i, g = j => a[clamp(j, 0, a.length - 1)], m0 = (g(i + 1) - g(i - 1)) / 2, m1 = (g(i + 2) - g(i)) / 2; return (2 * t ** 3 - 3 * t * t + 1) * g(i) + (t ** 3 - 2 * t * t + t) * m0 + (-2 * t ** 3 + 3 * t * t) * g(i + 1) + (t ** 3 - t * t) * m1; }; for (let i = 0; i < 256; i++) { const m = clamp(f(cv.m, i / 255), 0, 1);['r', 'g', 'b'].forEach((k, j) => b[i * 4 + j] = clamp(f(cv[k], m), 0, 1) * 255); b[i * 4 + 3] = 255; } return b; }
 function stabAt(c, s) { const a = c.stab, i = clamp((s - a.t0) * a.r, 0, a.d.length - 1), j = i | 0, k = Math.min(j + 1, a.d.length - 1), f = i - j; return [a.d[j][0] + (a.d[k][0] - a.d[j][0]) * f, a.d[j][1] + (a.d[k][1] - a.d[j][1]) * f]; }
 const uf = new Map(); export async function userFont(id, name) { if (uf.has(id)) return; uf.set(id, 1); const m = await db.get('media', id); if (m) { const f = new FontFace(name, await m.blob.arrayBuffer()); await f.load(); document.fonts.add(f); } }
 // Exact-frame reader; falls back to a hidden video element when the codec has no decoder
 export async function reader(c, opt = {}) {
- const m = await getMedia(c.m); try { const inp = new Input({ source: new BlobSource(m.blob), formats: ALL_FORMATS }), tr = await inp.getPrimaryVideoTrack(); if (tr && await tr.canDecode()) { const sink = new CanvasSink(tr, { poolSize: 4, ...opt }), t0 = await tr.getFirstTimestamp(), E = 1e-4; let it, cur, nxt, back = [], b0 = 1e9;
+ let pt = -1; const m = await getMedia(c.m); try { const inp = new Input({ source: new BlobSource(m.blob), formats: ALL_FORMATS }), tr = await inp.getPrimaryVideoTrack(); if (tr && await tr.canDecode()) { const sink = new CanvasSink(tr, { poolSize: 4, ...opt }), t0 = await tr.getFirstTimestamp(), E = 1e-4; let it, cur, nxt, back = [], b0 = 1e9;
   const from = async t => { await it?.return(); it = sink.canvases(t); cur = (await it.next()).value; nxt = (await it.next()).value; };
   const copy = f => { const c = document.createElement('canvas'); c.width = f.canvas.width; c.height = f.canvas.height; c.getContext('2d').drawImage(f.canvas, 0, 0); return [f.timestamp, c]; };
-  return { next: async t => { t = Math.max(t0, t);
-    if (c.rev) { if (t < b0 || !back.length || t > back.at(-1)[0] + .5) { b0 = Math.max(t0, t - .5); back = []; for await (const f of sink.canvases(b0, t + .001)) back.push(copy(f)); } return (back.findLast(x => x[0] <= t + E) || back[0])?.[1]; }
+  return { next: async t => { t = Math.max(t0, t); const bw = c.rev || c.x && c.lp !== 'loop' && t < pt - 1e-6 && pt - t < 1; if (c.x && !bw && t < pt) b0 = 1e9; pt = t;
+    if (bw) { if (t < b0 || !back.length || t > back.at(-1)[0] + .5) { b0 = Math.max(t0, t - .5); back = []; for await (const f of sink.canvases(b0, t + .001)) back.push(copy(f)); } return (back.findLast(x => x[0] <= t + E) || back[0])?.[1]; }
     if (!cur || t < cur.timestamp - E || nxt && t > nxt.timestamp + 2) await from(t); while (nxt && nxt.timestamp <= t + E) { cur = nxt; nxt = (await it.next()).value; } return cur?.canvas; }, end: () => { it?.return(); back = []; inp.dispose?.(); } }; } } catch (e) { console.warn('reader', e.message); }
  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.src = m.url; await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error('This phone cannot read ' + (m.name || 'a clip'))); }); return { next: t => new Promise(ok => { if (Math.abs(v.currentTime - t) < .002) return ok(v); const k = setTimeout(() => ok(v), 3000); v.onseeked = () => { clearTimeout(k); ok(v); }; v.currentTime = t; }), end: () => { v.removeAttribute('src'); v.load(); } };
 }
 export async function probe(blob) { const inp = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS }), v = await inp.getPrimaryVideoTrack(), a = await inp.getPrimaryAudioTrack(); return { d: await inp.computeDuration(), w: v?.displayWidth, h: v?.displayHeight, v: !!v, a: !!a }; }
+
+// Turn a flat picture into a 3D object: a list of placed copies, furthest first
+const rad3 = (m, x, y) => m.rotateAxisAngle(0, 1, 0, y).rotateAxisAngle(1, 0, 0, x);
+export const SOLIDS = { cube: 'Cube', ring: 'Carousel', block: 'Thick 3D', stack: 'Card stack', fan: 'Card fan', gate: 'Corridor' };
+export function solid(c, t, { Q, F, hx, hy }) {
+ const s = c.d3, sp = (s.sp ?? 40), a = t * sp, out = [], add = (m, dk = 0, al = 1) => { const n = m.scale(hx, hy, 1), z = m.transformPoint(new DOMPoint(0, 0, 0)).z; out.push({ M: mul(Q, n), z, dk, a: al }); }, k = Math.min(hx, hy);
+ if (s.t === 'cube') { const B = rad3(F, 18 * Math.sin(t * .8), a); for (let i = 0; i < 4; i++) { const m = B.rotateAxisAngle(0, 1, 0, i * 90).translate(0, 0, hx), n = m.transformPoint(new DOMPoint(0, 0, 1)).z - m.transformPoint(new DOMPoint(0, 0, 0)).z; if (n > -.15) add(m, clamp(.55 - n * .55, 0, .6)); } for (const q of [1, -1]) { const m = B.rotateAxisAngle(1, 0, 0, q * 90).translate(0, 0, hy).scale(1, hx / hy, 1); const n = m.transformPoint(new DOMPoint(0, 0, 1)).z - m.transformPoint(new DOMPoint(0, 0, 0)).z; if (n > -.1) add(m, q > 0 ? .1 : .5); } }
+ else if (s.t === 'ring') { const n = 6, R = hx * 2.1; for (let i = 0; i < n; i++) { const m = F.translate(0, 0, -R).rotateAxisAngle(1, 0, 0, 8).rotateAxisAngle(0, 1, 0, a + i * 360 / n).translate(0, 0, R), q = Math.cos((a + i * 360 / n) / 57.2958); add(m, clamp(.35 - q * .35, 0, .7)); } }
+ else if (s.t === 'block') { const n = 16, D = k * .22, B = rad3(F, 10 * Math.sin(t * .9), 32 * Math.sin(t * sp / 40)); for (let i = 0; i < n; i++) add(B.translate(0, 0, D * (i / (n - 1) - .5)), i === n - 1 ? 0 : .62); }
+ else if (s.t === 'stack') for (let i = 4; i >= 0; i--) add(rad3(F, -8, 28 + 6 * Math.sin(t)).translate(-i * hx * .28, 0, -i * k * .5 * (1 + .1 * Math.sin(t * 1.4 + i))), i * .13);
+ else if (s.t === 'fan') for (let i = -2; i < 3; i++) { const e = Math.min(1, t * 1.6); add(F.translate(0, -hy, 0).rotateAxisAngle(0, 0, 1, -i * 15 * e * (1 + .05 * Math.sin(t * 1.5))).translate(0, hy, (2 - Math.abs(i)) * 2), Math.abs(i) * .12); }
+ else if (s.t === 'gate') for (let i = 0; i < 7; i++) { const z = ((i + t * sp / 40) % 7) / 7; add(F.translate(0, 0, (z - .8) * k * 7), (1 - z) * .85, clamp((1 - z) * 8, 0, 1)); }
+ return out.sort((x, y) => x.z - y.z);
+}
