@@ -271,9 +271,7 @@ export class Renderer {
   this.clear(r); return r;
  }
  // On some phones the face tools leave their own small drawing box switched on, so always set ours
- // Face tools can leave their own small drawing box switched on in some phone drivers, and the driver ignores a box equal to the last one.
- // So the box differs every time. It only ever reaches past the edge, so the picture is the same.
- area(r) { const gl = this.gl, w = r ? r.w : this.canvas.width, h = r ? r.h : this.canvas.height; const n = this.tick = (this.tick || 0) % 61 + 1; gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w + n, h + n); gl.colorMask(true, true, true, true); }
+ area(r) { const gl = this.gl, w = r ? r.w : this.canvas.width, h = r ? r.h : this.canvas.height; gl.viewport(0, 0, w, h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w, h); gl.colorMask(true, true, true, true); }
  put(r) { if (r) this.free.push(r); }
  clear(r, c) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, r ? r.fb : null); this.area(r); gl.clearColor(...(c ? [...c, 1] : [0, 0, 0, 0])); gl.clear(gl.COLOR_BUFFER_BIT); }
  // Upload a video, image, or canvas as a texture. ver lets still layers skip re-upload.
