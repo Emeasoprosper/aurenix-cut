@@ -38,7 +38,7 @@
   "@fontsource/shadows-into-light": "^6.0.0",
   "@fontsource/space-mono": "^6.0.1",
   "@mediabunny/aac-encoder": "1.66.8",
-  "@mediapipe/tasks-vision": "1.5.1",
+  "@mediapipe/tasks-vision": "1.5.0",
   "@resvg/resvg-js": "2.6.2",
   "@vercel/blob": "3.0.1",
   "@websr/webgl": "0.1.0",
