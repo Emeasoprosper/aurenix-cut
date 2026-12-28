@@ -1,0 +1,9 @@
+android 15
+/dev/block/dm-46 5.8G 5.6G   34M 100% /data/user/0
+files []
+tapped False
+0 []
+1 []
+2 []
+3 []
+installed: 
