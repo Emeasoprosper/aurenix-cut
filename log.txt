@@ -1,0 +1,79 @@
+14
+a.apk: 1 file pushed, 0 skipped. 30.8 MB/s (9283746 bytes in 0.288s)
+Result: Bundle[{}]
+Row: 0 _id=1000000002, _data=/storage/emulated
+Row: 1 _id=1000000003, _data=/storage/emulated/0
+Row: 2 _id=1000000004, _data=/storage/emulated/0/Music
+Row: 3 _id=1000000005, _data=/storage/emulated/0/Podcasts
+Row: 4 _id=1000000006, _data=/storage/emulated/0/Ringtones
+Row: 5 _id=1000000007, _data=/storage/emulated/0/Alarms
+Row: 6 _id=1000000008, _data=/storage/emulated/0/Notifications
+Row: 7 _id=1000000009, _data=/storage/emulated/0/Pictures
+Row: 8 _id=1000000010, _data=/storage/emulated/0/Movies
+Row: 9 _id=1000000011, _data=/storage/emulated/0/Download
+Row: 10 _id=1000000012, _data=/storage/emulated/0/DCIM
+Row: 11 _id=1000000013, _data=/storage/emulated/0/Documents
+Row: 12 _id=1000000014, _data=/storage/emulated/0/Audiobooks
+Row: 13 _id=1000000015, _data=/storage/emulated/0/Recordings
+Row: 14 _id=1000000016, _data=/storage/emulated/0/Download/AurenixCut.apk
+Row: 15 _id=1000000017, _data=/storage/emulated/0/Android
+Row: 16 _id=1000000018, _data=/storage/emulated/0/Android/media
+media id 1000000016
+Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=application/vnd.android.package-archive flg=0x1 }
+UI hierchary dumped to: /sdcard/u.xml
+text=""
+text="Home settings"
+text="Wallpaper &amp; style"
+text="Widgets"
+LOG
+12-28 03:06:16.534   521   948 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:16.535   521  2693 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:16.672   521   948 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:16.673   521   902 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:17.869   521  1836 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:17.870   521  1836 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:18.147   521  2697 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:18.298   521  2031 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:18.300   521  1199 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:18.597   521  1620 W ActivityManager: Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE pkg=com.android.vending } U=0: not found
+12-28 03:06:19.600  1726  4588 W PackageParser: Unknown element under <manifest>: queries at /data/user_de/0/com.google.android.gms/app_chimera/m/00000000/AdsDynamite.apk Binary XML file line #15
+12-28 03:06:19.707   521  1199 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:19.720   521  1199 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:19.737   521  1199 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:19.779  1726  4588 W PackageParser: Unknown element under <manifest>: queries at /data/user_de/0/com.google.android.gms/app_chimera/m/00000004/DynamiteModulesC.apk Binary XML file line #15
+12-28 03:06:19.822   521  2693 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:20.035   521  1842 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:20.036   521   914 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:20.039   521   980 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:20.040   521   948 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:20.042   521  1842 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:20.046   521   752 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:20.048   521   752 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:20.059  1726  3039 W PackageParser: Unknown element under <manifest>: queries at /data/user_de/0/com.google.android.gms/app_chimera/m/00000000/AdsDynamite.apk Binary XML file line #15
+12-28 03:06:20.077  1726  3039 W PackageParser: Unknown element under <manifest>: queries at /data/user_de/0/com.google.android.gms/app_chimera/m/00000004/DynamiteModulesC.apk Binary XML file line #15
+12-28 03:06:20.337  1726  4748 I SystemUpdate: [Execution,InstallationIntentOperation] Received intent: Intent { act=com.google.android.gms.update.INSTALL_UPDATE cat=[targeted_intent_op_prefix:.update.execution.InstallationIntentOperation] cmp=com.google.android.gms/.chimera.GmsIntentOperationService }.
+12-28 03:06:20.507   521   902 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:20.535   521   902 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:20.538   521  2429 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:20.647   521  1199 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:23.847   521  1841 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:23.876   521  1841 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:23.878   521  1841 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:23.964   521  1841 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:23.984   521  1841 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:24.057   521  2688 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:25.389   521   896 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:25.416   521   896 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:25.422   521  2429 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+12-28 03:06:25.466   521   534 D PackageManager: Instant App installer not found with android.intent.action.INSTALL_INSTANT_APP_PACKAGE
+ADB
+Performing Streamed Install
+Success
+Starting: Intent { cmp=com.aurenix.cut/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.aurenix.cut/.MainActivity
+TotalTime: 1551
+WaitTime: 1582
+Complete
+    versionName=113.0.5672.136
