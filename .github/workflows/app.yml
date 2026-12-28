@@ -67,6 +67,7 @@ jobs:
         if: always()
         run: |
           mkdir -p results && ls -la *.apk >> results/log.txt; cd results
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git init -q -b ci-results && git add -A && git -c user.name=aurenix-build -c user.email=actions@users.noreply.github.com commit -qm "Test results for ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-results
       - name: Publish the download
