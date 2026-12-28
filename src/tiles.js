@@ -1,7 +1,7 @@
 // Moving previews. Every effect, animation, transition and text style acts itself out on a small tile.
 import { h } from './ui.js';
 import { Renderer, FILTERS, GK, EFFECTS } from './gl.js';
-import { clamp, ANIM, LOOPS, noise1 } from './core.js';
+import { clamp, ANIM, LOOPS, COMBOS, noise1 } from './core.js';
 import * as D from './draw.js';
 import { drawMG, newMG } from './mg.js';
 import { solid } from './engine.js';
@@ -35,8 +35,8 @@ const back = (x, w, hh) => { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1
 // Clip animations: the picture itself moves the way the clip will
 export const animTile = (id, kind, n = 0) => (x, w, hh, t) => {
  const s = own || pic(n); if (!s) return false; if (!gl()) return plain(s, x, w, hh); const q = t % 2; let m;
- if (kind === 'loop') m = LOOPS[id][1](t % 4); else { const p = kind === 'out' ? clamp((1.5 - q) / .8, 0, 1) : clamp((q - .15) / .8, 0, 1); m = ANIM[id][1](p); }
- let o = base(s, own ? 'own' : 'p' + n % PICS, own ? ver : 0); if (m.fx?.[1] > .01) o = R.effect(m.fx[0], o, m.fx[1], t, 3); R.clear(null); R.copy(o, null); R.put(o); const k = h2d(); R.blit(k.x, W, H); back(x, w, hh); x.globalAlpha = clamp(m.op ?? 1, 0, 1);
+ if (kind === 'loop') m = LOOPS[id][1](t % 4); else if (kind === 'combo') m = COMBOS[id][1](q / 2, q, 2); else { const p = kind === 'out' ? clamp((1.5 - q) / .8, 0, 1) : clamp((q - .15) / .8, 0, 1); m = ANIM[id][1](p); }
+ let o = base(s, own ? 'own' : 'p' + n % PICS, own ? ver : 0); for (const f of m.fx ? Array.isArray(m.fx[0]) ? m.fx : [m.fx] : []) if (f[1] > .01) o = R.effect(f[0], o, f[1], t, 3); R.clear(null); R.copy(o, null); R.put(o); const k = h2d(); R.blit(k.x, W, H); back(x, w, hh); x.globalAlpha = clamp(m.op ?? 1, 0, 1);
  x.translate(w / 2 + (m.x || 0) / 100 * w, hh / 2 + (m.y || 0) / 100 * hh); x.rotate((m.rot || 0) / 57.3); x.transform(1, Math.sin((m.ry || 0) / 57.3) * .18, 0, 1, 0, 0); const z = (m.scale ?? 1) * .8; x.scale(z * (m.sx ?? 1) * Math.cos((m.ry || 0) / 57.3), z * (m.sy ?? 1) * Math.cos((m.rx || 0) / 57.3)); x.beginPath(); x.roundRect(-w / 2, -hh / 2, w, hh, 8); x.clip(); x.drawImage(k, -w / 2, -hh / 2, w, hh); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1;
 };
 let tmp; const h2d = () => { if (!tmp) { tmp = h('canvas'); tmp.width = W; tmp.height = H; tmp.x = tmp.getContext('2d'); } return tmp; };

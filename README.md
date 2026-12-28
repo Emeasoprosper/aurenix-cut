@@ -27,8 +27,15 @@ Sample photos in `static/media/s1-s8.jpg` come from mdn/shared-assets (free lice
 
 The accurate cutout downloads [MODNet](https://huggingface.co/Xenova/modnet) for people and [ORMBG](https://huggingface.co/onnx-community/ormbg-ONNX) for objects the first time it is used. Both are Apache 2.0 and run on the device.
 
+The quality enhancer uses [WebSR](https://github.com/sb2702/websr) networks (MIT, bundled in `static/ai`) and [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) `realesr-general-x4v3` (BSD-3-Clause, downloaded on first use).
+
+## Online library
+
+Songs, sound effects and pictures come from Openverse, new releases from netlabels on the Internet Archive. Only licences that allow changes and business use are shown. For higher limits, register an Openverse app and add `OPENVERSE_ID` and `OPENVERSE_SECRET` in Vercel.
+
 ## Folders
 
+- `src/enhance.js` quality enhancer. `src/recipes.js` one-tap edits. `src/fx3.js` reveals, whole-clip moves and edit effects
 - `src/matte.js` accurate cutout. `src/phonk.js` phonk and funk music
 
 - `android/` the Android shell, its build script and its phone test

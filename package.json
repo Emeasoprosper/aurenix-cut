@@ -1,6 +1,6 @@
 {
  "name": "aurenix-cut",
- "version": "1.4.1",
+ "version": "1.5.0",
  "private": true,
  "type": "module",
  "scripts": {
@@ -41,6 +41,7 @@
   "@mediapipe/tasks-vision": "1.5.0",
   "@resvg/resvg-js": "2.6.2",
   "@vercel/blob": "3.0.1",
+  "@websr/webgl": "0.1.0",
   "esbuild": "0.28.2",
   "gifenc": "1.0.3",
   "lucide": "1.96.0",

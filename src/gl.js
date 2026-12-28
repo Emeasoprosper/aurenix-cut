@@ -1,4 +1,4 @@
-import { FX2, TR2, FXLIB } from './fx.js';
+import { FX2, TR2, FXLIB } from './fx.js'; import { FX3, REVEAL } from './fx3.js';
 // WebGL2 compositor: every layer, effect, transition and colour tool is drawn here.
 const VS = `#version 300 es
 layout(location=0) in vec2 q;uniform mat4 M;uniform bool full;out vec2 v;
@@ -69,7 +69,7 @@ export const EFFECTS = {
  night:['Night vision','Retro','o=texture(S,v);float l=lum(o.rgb)*1.6+.05;l+=(h2(v*800.+t)-.5)*.2;float d=length((v-.5)*vec2(asp,1));o.rgb=mix(o.rgb,vec3(.15,1.,.3)*l*smoothstep(.62,.45,d)*o.a,a);'],
  letter:['Cinema bars','Retro','o=texture(S,v);o=mix(o,vec4(0,0,0,1),step(.5-a*.16,abs(v.y-.5)));'],
  rain:['Rain glass','Retro','vec2 g=v*vec2(asp,1)*9.;g.y+=t*.6;vec2 i=floor(g),f=fract(g)-.5;f+=vec2(h2(i)-.5,h2(i+7.)-.5)*.6;float d=smoothstep(.22,.0,length(f));o=T(v+f*d*a*.25);o.rgb+=d*d*.15*a;'],
- ...FX2
+ ...FX2, ...FX3
 };
 const TRH = HEAD + `uniform sampler2D B;uniform float p;
 vec4 fa(vec2 u){return texture(S,u);}vec4 fb(vec2 u){return texture(B,u);}
@@ -319,7 +319,7 @@ export class Renderer {
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0);
  }
  source(s, w, h, d, U) { const r = this.get(w, h); this.pass('src' + d.join(), SRC.replace('\n', '\n' + d.map(x => `#define ${x}\n`).join('')), r, { S: s, px: [1 / s.w, 1 / s.h], asp: s.w / s.h, ori: s.up ? s.ori?.[s.kind] || TOPDOWN : NOFLIP, ...U }); return r; }
- effect(id, s, amt, t, dd = 3) { const e = EFFECTS[id]; if (!e) return s; const r = this.get(s.w, s.h); this.pass('fx' + id, FXH + `void main(){${e[2]}}`, r, { S: s, t, dd, a: amt, asp: s.w / s.h, px: [1 / s.w, 1 / s.h] }); this.put(s); return r; }
+ effect(id, s, amt, t, dd = 3) { const e = EFFECTS[id] || REVEAL[id]; if (!e) return s; const r = this.get(s.w, s.h); this.pass('fx' + id, FXH + `void main(){${e[2]}}`, r, { S: s, t, dd, a: amt, asp: s.w / s.h, px: [1 / s.w, 1 / s.h] }); this.put(s); return r; }
  trans(id, A, B, p, t) { const e = TRANS[id] || TRANS.dissolve, r = this.get(A.w, A.h); this.pass('tr' + id, TRH + `void main(){${e[2]}}`, r, { S: A, B, p, t, asp: A.w / A.h, px: [1 / A.w, 1 / A.h] }); return r; }
  layer(s, target, U, blend = 1) { this.pass('layer', LAYER, target, { S: s, ...U }, blend); }
  copy(s, target, a = 1, blend) { this.pass('copy', COPY, target, { S: s, a }, blend); }

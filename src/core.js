@@ -1,4 +1,5 @@
 // Project model, keyframes, easing, safe expressions, animation presets, storage.
+import { moves, combos } from './fx3.js';
 export const uid = () => Math.random().toString(36).slice(2, 10);
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const DEF = { x: 0, y: 0, scale: 100, sx: 100, sy: 100, rot: 0, rx: 0, ry: 0, z: 0, ax: 0, ay: 0, op: 100, vol: 100, rad: 0,
@@ -94,11 +95,15 @@ export const LOOPS = {
  jitter: ['Jitter', t => ({ x: noise1(t * 14), y: noise1(t * 14 + 50), rot: noise1(t * 12 + 9) * 2 })], blink: ['Blink', t => ({ op: t % 1 < .5 ? 1 : 0 })], zoomslow: ['Slow zoom', t => ({ scale: 1 + t * .05 })], pan: ['Slow pan', t => ({ scale: 1.2, x: -8 + t * 3 })], shake: ['Hard shake', t => ({ x: noise1(t * 30) * 2.4, y: noise1(t * 30 + 7) * 2.4, scale: 1.06 })],
  bouncy: ['Bouncing ball', t => { const b = Math.abs(Math.sin(t * 4)); return { y: -9 * b, sx: 1 + .14 * (b < .25 ? 1 - b * 4 : 0), sy: 1 - .16 * (b < .25 ? 1 - b * 4 : 0) }; }], jelly: ['Jelly', t => { const w = Math.sin(t * 9) * .09; return { sx: 1 + w, sy: 1 - w }; }], pendulum: ['Pendulum', t => ({ rot: 16 * Math.sin(t * 2.4), x: 3 * Math.sin(t * 2.4) })], orbit: ['Circle round', t => ({ x: 6 * Math.cos(t * 2.4), y: 4 * Math.sin(t * 2.4) })], wobble3d: ['3D sway', t => ({ ry: 28 * Math.sin(t * 2), rx: 9 * Math.cos(t * 1.6) })], tada: ['Ta-da', t => { const q = t % 1.6; return q < .8 ? { rot: Math.sin(q * 40) * 5 * (1 - q / .8), scale: 1 + .12 * Math.sin(q / .8 * Math.PI) } : {}; }], onfire: ['On fire', t => ({ fx: ['fire', .75] })], glowl: ['Glow pulse', t => ({ fx: ['glow', .35 + .3 * Math.sin(t * 5)] })], glitchl: ['Glitch', t => ({ fx: ['glitch', t % 1.4 < .4 ? .8 : 0] })], pulls: ['Pull side to side', t => ({ x: 16 * Math.sign(Math.sin(t * 2.6)) * (1 - (1 - Math.min(1, Math.abs(Math.sin(t * 2.6)) * 2)) ** 3) })]
 };
+Object.assign(ANIM, moves(E));
+// ---- one move over the whole clip ----
+export const COMBOS = combos(E, noise1);
 export function animMods(c, tl) {
  const m = { x: 0, y: 0, scale: 1, rot: 0, rx: 0, ry: 0, op: 1, sx: 1, sy: 1, fx: [] }; const a = c.an; if (!a) return m;
- const add = o => { if (!o) return; for (const k in o) if (k === 'fx') { if (o.fx[1] > .005) m.fx.push(o.fx); } else if (k === 'scale' || k === 'op' || k === 'sx' || k === 'sy') m[k] *= o[k]; else m[k] += o[k]; };
+ const add = o => { if (!o) return; for (const k in o) if (k === 'fx') { for (const f of Array.isArray(o.fx[0]) ? o.fx : [o.fx]) if (f[1] > .005) m.fx.push(f); } else if (k === 'scale' || k === 'op' || k === 'sx' || k === 'sy') m[k] *= o[k]; else m[k] += o[k]; };
  if (a.in && tl < a.in[1] && ANIM[a.in[0]]) add(ANIM[a.in[0]][1](clamp(tl / a.in[1], 0, 1)));
  if (a.out && tl > c.d - a.out[1] && ANIM[a.out[0]]) add(ANIM[a.out[0]][1](clamp((c.d - tl) / a.out[1], 0, 1)));
+ if (a.combo && COMBOS[a.combo[0]]) add(COMBOS[a.combo[0]][1](clamp(tl / Math.max(.05, c.d), 0, 1), tl * (a.combo[1] || 1), c.d));
  if (a.loop && LOOPS[a.loop[0]]) add(LOOPS[a.loop[0]][1](tl * (a.loop[1] || 1))); return m;
 }
 // ---- IndexedDB ----
