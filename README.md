@@ -23,7 +23,13 @@ Every push to `main` builds `AurenixCut.apk`, tests it on an emulator, and publi
 
 Sample photos in `static/media/s1-s8.jpg` come from mdn/shared-assets (free licences).
 
+## Models
+
+The accurate cutout downloads [MODNet](https://huggingface.co/Xenova/modnet) for people and [ORMBG](https://huggingface.co/onnx-community/ormbg-ONNX) for objects the first time it is used. Both are Apache 2.0 and run on the device.
+
 ## Folders
+
+- `src/matte.js` accurate cutout. `src/phonk.js` phonk and funk music
 
 - `android/` the Android shell, its build script and its phone test
 
