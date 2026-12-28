@@ -1,0 +1,129 @@
+tools /usr/local/lib/android/sdk/build-tools/37.0.0
+android-34
+android-34-ext10
+android-34-ext11
+android-34-ext12
+android-34-ext8
+android-35
+android-35-ext14
+android-35-ext15
+android-36
+android-36-ext18
+android-36-ext19
+android-36.1
+android-37.0
+android-37.1
+android-37.2
+android-37.2-beta1
+android-37.2-beta2
+android-37.2-beta3
+android-37.2-ext25
+android-38.0-beta1
+d21e53dfab46f455fa7e5466a10c457e5eab48ceade2c24d60c6eecfcce1af74  a.apk
+package: name='com.aurenix.cut' versionCode='10100' versionName='1.1.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+minSdkVersion:'26'
+targetSdkVersion:'34'
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.RECORD_AUDIO'
+uses-permission: name='android.permission.MODIFY_AUDIO_SETTINGS'
+uses-permission: name='android.permission.WRITE_EXTERNAL_STORAGE' maxSdkVersion='28'
+application-label:'Aurenix Cut'
+application-icon-160:'res/mipmap-anydpi-v26/icon.xml'
+application-icon-65534:'res/mipmap-anydpi-v26/icon.xml'
+application-icon-65535:'res/mipmap-anydpi-v26/icon.xml'
+application: label='Aurenix Cut' icon='res/mipmap-anydpi-v26/icon.xml'
+launchable-activity: name='com.aurenix.cut.MainActivity'  label='' icon=''
+uses-permission: name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='28'
+uses-implied-permission: name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='28' reason='requested WRITE_EXTERNAL_STORAGE'
+feature-group: label=''
+  uses-gl-es: '0x30000'
+  uses-feature-not-required: name='android.hardware.microphone'
+  uses-feature: name='android.hardware.faketouch'
+  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'
+main
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales: '--_--'
+densities: '160' '65534' '65535'
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/37.0.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+ 9272384 META-INF/MANIFEST.MF (OK - compressed)
+Verification successful
+Archive:  a.apk
+ Length   Method    Size  Cmpr    Date    Time   CRC-32   Name
+--------  ------  ------- ---- ---------- ----- --------  ----
+    3840  Defl:N     1257  67% 1980-01-01 00:00 7640c325  AndroidManifest.xml
+     420  Defl:N      227  46% 1980-01-01 00:00 47a44e94  res/drawable/icon_bg.xml
+    9023  Stored     9023   0% 1980-01-01 00:00 e6acd686  res/drawable-nodpi-v4/icon_fg.png
+     448  Defl:N      212  53% 1980-01-01 00:00 2fd2269e  res/mipmap-anydpi-v26/icon.xml
+    1292  Stored     1292   0% 1980-01-01 00:00 dffaf80c  resources.arsc
+   23856  Defl:N    11620  51% 2026-12-28 02:49 6c053b81  classes.dex
+    2829  Defl:N     1417  50% 2026-12-28 02:49 f51a959b  META-INF/APP.SF
+    1137  Defl:N     1043   8% 2026-12-28 02:49 ab82aabf  META-INF/APP.RSA
+    2702  Defl:N     1334  51% 2026-12-28 02:49 9056daff  META-INF/MANIFEST.MF
+--------          -------  ---                            -------
+21561898          9271956  57%                            30 files
+N: android=http://schemas.android.com/apk/res/android (line=2)
+  E: manifest (line=2)
+    A: http://schemas.android.com/apk/res/android:versionCode(0x0101021b)=10100
+    A: http://schemas.android.com/apk/res/android:versionName(0x0101021c)="1.1.0" (Raw: "1.1.0")
+    A: http://schemas.android.com/apk/res/android:compileSdkVersion(0x01010572)=36
+    A: http://schemas.android.com/apk/res/android:compileSdkVersionCodename(0x01010573)="16" (Raw: "16")
+    A: package="com.aurenix.cut" (Raw: "com.aurenix.cut")
+    A: platformBuildVersionCode=36
+    A: platformBuildVersionName=16
+      E: uses-sdk (line=0)
+        A: http://schemas.android.com/apk/res/android:minSdkVersion(0x0101020c)=26
+        A: http://schemas.android.com/apk/res/android:targetSdkVersion(0x01010270)=34
+      E: uses-permission (line=3)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.INTERNET" (Raw: "android.permission.INTERNET")
+      E: uses-permission (line=4)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.RECORD_AUDIO" (Raw: "android.permission.RECORD_AUDIO")
+      E: uses-permission (line=5)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.MODIFY_AUDIO_SETTINGS" (Raw: "android.permission.MODIFY_AUDIO_SETTINGS")
+      E: uses-permission (line=6)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.permission.WRITE_EXTERNAL_STORAGE" (Raw: "android.permission.WRITE_EXTERNAL_STORAGE")
+        A: http://schemas.android.com/apk/res/android:maxSdkVersion(0x01010271)=28
+      E: uses-feature (line=7)
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.hardware.microphone" (Raw: "android.hardware.microphone")
+        A: http://schemas.android.com/apk/res/android:required(0x0101028e)=false
+      E: uses-feature (line=8)
+        A: http://schemas.android.com/apk/res/android:glEsVersion(0x01010281)=0x00030000
+        A: http://schemas.android.com/apk/res/android:required(0x0101028e)=true
+      E: queries (line=9)
+          E: intent (line=9)
+              E: action (line=9)
+                A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.intent.action.TTS_SERVICE" (Raw: "android.intent.action.TTS_SERVICE")
+          E: package (line=9)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.webview" (Raw: "com.google.android.webview")
+      E: application (line=10)
+        A: http://schemas.android.com/apk/res/android:theme(0x01010000)=@0x7f040000
+        A: http://schemas.android.com/apk/res/android:label(0x01010001)="Aurenix Cut" (Raw: "Aurenix Cut")
+        A: http://schemas.android.com/apk/res/android:icon(0x01010002)=@0x7f030000
+        A: http://schemas.android.com/apk/res/android:allowBackup(0x01010280)=false
+        A: http://schemas.android.com/apk/res/android:hardwareAccelerated(0x010102d3)=true
+        A: http://schemas.android.com/apk/res/android:largeHeap(0x0101035a)=true
+        A: http://schemas.android.com/apk/res/android:supportsRtl(0x010103af)=true
+          E: activity (line=11)
+            A: http://schemas.android.com/apk/res/android:name(0x01010003)=".MainActivity" (Raw: ".MainActivity")
+            A: http://schemas.android.com/apk/res/android:exported(0x01010010)=true
+            A: http://schemas.android.com/apk/res/android:launchMode(0x0101001d)=2
+            A: http://schemas.android.com/apk/res/android:configChanges(0x0101001f)=0x40003fb4
+            A: http://schemas.android.com/apk/res/android:windowSoftInputMode(0x0101022b)=0x00000010
+              E: intent-filter (line=12)
+                  E: action (line=12)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.intent.action.MAIN" (Raw: "android.intent.action.MAIN")
+                  E: category (line=12)
+                    A: http://schemas.android.com/apk/res/android:name(0x01010003)="android.intent.category.LAUNCHER" (Raw: "android.intent.category.LAUNCHER")
