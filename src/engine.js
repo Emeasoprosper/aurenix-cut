@@ -90,8 +90,9 @@ export class Engine {
   const r = this.r, X = c.mat && cs.find(x => x.id === c.mat.id); if (!c.bm && !X) { this.place(c, t, W, H, cs, acc); return acc; }
   const L = r.get(acc.w, acc.h); this.place(c, t, W, H, cs, L); let m = null; if (X) { m = r.get(acc.w, acc.h); if (t >= X.s && t < X.s + X.d) this.place(X, t, W, H, cs, m); } const o = r.comp(L, acc, c.bm || 0, m, X ? c.mat.m : 0); r.put(L); r.put(m); return o;
  }
- // Paint a spare surface and look at its far corner. If the corner did not change, something is boxing the drawing in.
- boxed() { const r = this.r, gl = r.gl, o = r.get(this.cv.width, this.cv.height), px = new Uint8Array(4); r.clear(o, [1, 0, 1]); gl.readPixels(o.w - 1, o.h - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); r.clear(o); r.put(o); return !(px[0] > 200 && px[1] < 60 && px[2] > 200); }
+ // Draw on a spare surface and look at its far corner. If the corner did not change, something is boxing the drawing in.
+ // It must be a real draw: on the phones that do this, plain fills are not affected.
+ boxed() { const r = this.r, gl = r.gl, w = this.cv.width, h = this.cv.height, q = r.get(8, 8), o = r.get(w, h), px = new Uint8Array(4); r.clear(q, [1, 0, 1]); r.clear(o); r.copy(q, o); gl.bindFramebuffer(gl.FRAMEBUFFER, o.fb); gl.readPixels(w - 1, h - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); r.clear(o); r.put(o); r.put(q); return !(px[0] > 200 && px[1] < 60 && px[2] > 200); }
  render(t, again) { if (this.lost || !this.p) return; if (this.r.gl.isContextLost()) return; const a = this.comp(this.p.clips, t, this.p.w, this.p.h, this.p.bg); const { gc, cv } = this; if (gc.width !== cv.width || gc.height !== cv.height) { gc.width = cv.width; gc.height = cv.height; } this.r.clear(null); this.r.copy(a, null); this.r.put(a); this.r.blit(this.cx, cv.width, cv.height);
   if (AI.n !== this.ran && !again) { this.ran = AI.n; if (!this.r.gl.isContextLost() && this.boxed()) { this.unboxed = (this.unboxed || 0) + 1; const old = this.gc; this.gpu(); old.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); dispatchEvent(new Event('freshgpu')); this.render(t, 1); } } }
  draw() { if (!this.p || this.exp) return; if (!this.playing) { const k = new Set(); this.sync(this.p.clips, this.t, k); this.trim(k); } this.render(Math.min(this.t, Math.max(0, this.dur - .001))); this.onframe?.(); }
