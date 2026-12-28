@@ -6,7 +6,9 @@ const mine = $(`[data-p="${ios ? 'iPhone/iPad' : droid ? 'Android' : 'Desktop'}"
 const warn = t => { const w = $('#warn'); w.textContent = t; w.hidden = false; };
 const outside = () => inapp && (warn(`You are inside another app, which can block the download. Open the menu and choose “Open in ${ios ? 'Safari' : 'Chrome'}”, then try again.`), $('#install').scrollIntoView(), true);
 const pwa = async () => { if (outside()) return; if (ev) { ev.prompt(); await ev.userChoice; ev = null; return; } warn('Use Chrome or Edge, then click the install icon in the address bar. If it is already installed, open it from your apps.'); $('#install').scrollIntoView(); };
-const got = () => { if (inapp) outside(); else warn('Downloading. When it finishes, open it from your Files or Downloads app and tap Install.'); };
+// Until a signed release exists, say so instead of sending people to an error page
+let ready = true; fetch('https://api.github.com/repos/Emeasoprosper/aurenix-cut/releases/latest').then(r => { if (r.status !== 404) return; ready = false; for (const x of document.querySelectorAll('[data-apk]')) x.textContent = 'Android download coming soon'; }).catch(() => { });
+const got = e => { if (!ready) { e.preventDefault(); warn('The Android app is not out yet. Please check back soon.'); $('#install').scrollIntoView(); } else if (inapp) outside(); else warn('Downloading. When it finishes, open the file and tap Install.'); };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; }); addEventListener('appinstalled', () => warn('Installed. Open Aurenix Cut from your apps.'));
 for (const x of document.querySelectorAll('[data-apk]')) { x.href = APK; x.addEventListener('click', got); } $('[data-pwa]').onclick = pwa;
 for (const x of document.querySelectorAll('[data-get]')) if (droid) { x.href = APK; x.textContent = x.classList.contains('sm') ? 'Download' : 'Download for Android'; x.addEventListener('click', got); } else if (!ios) x.onclick = e => { e.preventDefault(); pwa(); };
