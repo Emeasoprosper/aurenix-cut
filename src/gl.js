@@ -144,7 +144,9 @@ uniform float sharp,vig,grain,cla;
 uniform vec3 kc;uniform vec3 kp;uniform vec4 kb;
 #endif
 #ifdef SEG
-uniform sampler2D G;uniform vec4 segc;uniform vec4 segl;uniform float segm;
+uniform sampler2D G;uniform vec4 segc;uniform vec4 segl;uniform float segm;uniform vec3 segk;
+// Read the mask through the picture: neighbours of the same colour count more, so the cut follows the real edge even when the mask is small
+float sgm(vec2 u){vec2 e=1./vec2(textureSize(G,0));vec3 c0=TS(u).rgb;float s=0.,w=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 q=clamp(u+vec2(i,j)*e*1.1,0.,1.);vec3 d=TS(q).rgb-c0;float k=exp(-dot(d,d)*38.)*(i==0&&j==0?1.6:1.);s+=k*texture(G,q).r;w+=k;}return s/w;}
 #endif
 #if defined(HSL)||defined(SWAP)
 vec3 toH(vec3 c){vec4 K=vec4(0,-1./3.,2./3.,-1),p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g)),q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-6)),d/(q.x+1e-6),q.x);}
@@ -204,9 +206,12 @@ void main(){vec2 u=mix(crop.xy,crop.zw,mix(v,1.-v,flip));
  q=vec3(texture(C,vec2(q.r*.996+.002,.5)).r,texture(C,vec2(q.g*.996+.002,.5)).g,texture(C,vec2(q.b*.996+.002,.5)).b);
 #endif
 #ifdef SEG
- {float m=smoothstep(.35,.65,texture(G,u).r);vec4 bg=vec4(0);
+ {float m0=sgm(u),lo=segk.x>.5?.06:.34,hi=segk.x>.5?.94:.66,wd=(hi-lo)*.5*(1.+segk.z*1.5),md=.5-segk.y*.42;float m=smoothstep(md-wd,md+wd,m0);vec4 bg=vec4(0);
+ // Take the old background colour out of soft edges by borrowing colour from just inside
+ if(m>.01&&m<.985){vec2 e=1.5/vec2(textureSize(G,0));vec2 g=vec2(texture(G,u+vec2(e.x,0)).r-texture(G,u-vec2(e.x,0)).r,texture(G,u+vec2(0,e.y)).r-texture(G,u-vec2(0,e.y)).r);float gl=length(g);if(gl>.02){vec3 in0=TS(clamp(u+g/gl*e*2.4,0.,1.)).rgb,raw=max(TS(u).rgb,vec3(.004));q=mix(q,clamp(q*mix(vec3(1),(in0+.03)/(raw+.03),.8),0.,1.),(1.-m)*.75);}}
+ if(segm>2.5&&segm<3.5)bg=vec4(vec3(dot(q,vec3(.3,.59,.11)))*.94,1);if(segm>3.5&&segm<4.5){bg=vec4(q,1);q=segc.rgb;}if(segm>4.5)bg=vec4(q*.2,1);
  if(segm>.5&&segm<1.5){vec3 s=vec3(0);for(int i=0;i<32;i++){float g=float(i)*2.4,d=sqrt(float(i)/32.);s+=TS(clamp(u+vec2(cos(g)/asp,sin(g))*d*.05,0.,1.)).rgb;}bg=vec4(s/32.,1);}
- if(segm>1.5)bg=vec4(segc.rgb,1);
+ if(segm>1.5&&segm<2.5)bg=vec4(segc.rgb,1);
  float e=0.;if(segl.a>0.){for(int i=0;i<16;i++){float g=float(i)*.3927;e=max(e,texture(G,u+vec2(cos(g)/asp,sin(g))*segl.a*.03).r);}e=smoothstep(.4,.6,e);}
  vec4 f=vec4(q,c.a*m);bg=mix(bg,vec4(segl.rgb,1),e);float A2=f.a+bg.a*(1.-f.a);q=A2>0.?(f.rgb*f.a+bg.rgb*bg.a*(1.-f.a))/A2:q;c.a=A2;}
 #endif

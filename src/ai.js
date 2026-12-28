@@ -9,11 +9,11 @@ const make = async (k, cls, model, o) => S[k] ||= (async () => { const { m, f } 
 const wantsFace = c => c.beauty || c.prop && c.prop !== 'none';
 export const AI = {
  n: 0,
- wants: c => (c.type === 'video' || c.type === 'image') && (c.seg || wantsFace(c)),
- need: c => Promise.all([c.seg && AI.loadSeg(), wantsFace(c) && AI.loadFace()]),
+ wants: c => (c.type === 'video' || c.type === 'image') && (c.seg && !c.seg.k || wantsFace(c)),
+ need: c => Promise.all([c.seg && !c.seg.k && AI.loadSeg(), wantsFace(c) && AI.loadFace()]),
  loadFace: () => make('face', 'FaceLandmarker', 'face_landmarker.task', { numFaces: 3 }),
  loadSeg: () => make('seg', 'ImageSegmenter', 'selfie_segmenter.tflite', { outputConfidenceMasks: true, outputCategoryMask: false }),
- ready: c => (!c.seg || S.segR) && (!wantsFace(c) || S.faceR),
+ ready: c => (!c.seg || c.seg.k || S.segR) && (!wantsFace(c) || S.faceR),
  stamp: src => src.currentTime ?? (src.tagName ? NaN : 0),
  faces(src, id) { const k = 'f' + id, t = AI.stamp(src), l = last.get(k); if (l && l.t === t && l.src === src) return l.v; let v = l?.v || []; try { v = S.faceR.detectForVideo(src, clock += 33).faceLandmarks; } catch (e) { console.warn(e.message); } last.set(k, { t, v, src }); return v; },
  segment(src, id) { const k = 's' + id, t = AI.stamp(src), l = last.get(k); if (l && l.t === t && l.src === src) return l.v; let v = l?.v; const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height, sm = small[id] ||= document.createElement('canvas'), k2 = Math.min(1, 384 / Math.max(sw, sh)); sm.width = Math.round(sw * k2); sm.height = Math.round(sh * k2); sm.getContext('2d', { willReadFrequently: true }).drawImage(src, 0, 0, sm.width, sm.height); try { S.segR.segmentForVideo(sm, clock += 33, r => { const m = r.confidenceMasks.at(-1), a = m.getAsFloat32Array(), w = m.width, h = m.height, d = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d[(h - 1 - y) * w + x] = a[y * w + x] * 255; v = { d, w, h }; }); } catch (e) { console.warn(e.message); } last.set(k, { t, v, src }); return v; }
@@ -33,7 +33,8 @@ export async function sceneCuts(c, prog) { let p; const d = []; await walk(c, 48
 let wk, rest; const jobs = new Map(); let jn = 0;
 // Speech models are big. Give the memory back soon after the last job; the download stays saved.
 const idle = () => { clearTimeout(rest); rest = setTimeout(() => { if (!jobs.size && wk) { wk.terminate(); wk = null; } }, 8000); };
-function job(msg, prog, tr = []) { if (!wk) { wk = new Worker('/speech.js', { type: 'module' }); wk.onmessage = ({ data: d }) => { const j = jobs.get(d.id); if (!j) return; if (d.p !== undefined) j.prog?.(d.p, d.s); else { jobs.delete(d.id); d.err ? j.no(new Error(d.err)) : j.ok(d.r); if (!jobs.size) idle(); } }; wk.onerror = e => { e.preventDefault(); jobs.forEach(j => j.no(new Error('The speech tool needs internet the first time. Check your data and try again.'))); jobs.clear(); wk = null; }; } clearTimeout(rest); return new Promise((ok, no) => { const id = ++jn; jobs.set(id, { ok, no, prog }); wk.postMessage({ id, ...msg }, tr); }); }
+function job(msg, prog, tr = []) { if (!wk) { wk = new Worker('/speech.js', { type: 'module' }); wk.onmessage = ({ data: d }) => { const j = jobs.get(d.id); if (!j) return; if (d.p !== undefined) j.prog?.(d.p, d.s); else { jobs.delete(d.id); d.err ? j.no(new Error(d.err)) : j.ok(d.r); if (!jobs.size) idle(); } }; wk.onerror = e => { e.preventDefault(); jobs.forEach(j => j.no(new Error('This tool needs internet the first time. Check your data and try again.'))); jobs.clear(); wk = null; }; } clearTimeout(rest); return new Promise((ok, no) => { const id = ++jn; jobs.set(id, { ok, no, prog }); wk.postMessage({ id, ...msg }, tr); }); }
+export const matteJob = (px, w, h, kind, size, prog) => job({ do: 'matte', px, w, h, kind, size }, prog, [px]);
 export async function captions(buf, lang, big, prog) { const o = new OfflineAudioContext(1, Math.ceil(buf.duration * 16000), 16000), s = o.createBufferSource(); s.buffer = buf; s.connect(o.destination); s.start(); const a = (await o.startRendering()).getChannelData(0).slice(); return job({ do: 'asr', a, lang, big }, prog, [a.buffer]); }
 // On Android the phone's own voices are used: nothing to download, and they work offline
 const app = window.AndroidApp, said = new Map(); let sn = 0; window.nativeVoice = (id, b64, err) => { const j = said.get(id); said.delete(id); if (j) err ? j[1](new Error(err)) : j[0](b64); };
