@@ -1,0 +1,8 @@
+android 15
+id 1000000016
+/dev/block/dm-46 5.8G 5.5G  102M  99% /data/user/0
+0 ['There was a problem parsing the package.', 'OK']
+1 ['There was a problem parsing the package.', 'OK']
+2 ['There was a problem parsing the package.', 'OK']
+3 ['There was a problem parsing the package.', 'OK']
+installed: 
