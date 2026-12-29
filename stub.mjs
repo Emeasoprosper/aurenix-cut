@@ -1,0 +1,1 @@
+export const get=async()=>null,put=async()=>({}),head=async()=>null;

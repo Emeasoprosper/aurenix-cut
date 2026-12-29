@@ -1,0 +1,76 @@
+ok   webview: Chrome/113.0.5672.136 true true (0.3s)
+ok   open practice: 5 clips, brightness 114677 (11.4s)
+ok   play: reached 3.6 (5.7s)
+ok   direction: red,blue then red,blue (12.1s)
+ok   every effect: 251 effects and 86 transitions (52.6s)
+7-words [0.8,0,2,5,"text",[1.193,0,0,0,0,0.379,0,0,0,0,0,0,0,0,0,1]]
+7-plain [0.8,0,2,5,"text",[0.83,0,0,0,0,0.258,0,0,0,0,0,0,0,0,0,1]]
+7-graphic [0.8,0,2,6,"mg",[0.704,0,0,0,0,0.396,0,0,0,0,0,0,0,0,0,1]]
+ok   new tools: {"untouched":0,"words":10,"graphic":21,"3D":683,"mask":552} (10.6s)
+ok   graphics chip taken away: came back (4.0s)
+ok   export: 319809 bytes (12.5s)
+ok   saved in gallery: yes (0.0s)
+ok   face markers: 1 face, 478 markers (0.9s)
+ok   person cutout: 308x384 centre 255 top corner 0 bottom middle 255 (0.4s)
+ok   picture after face tools: 0 of 144 parts are black (1.6s)
+ok   accurate cutout: clean photo 20s, bad photo 16s; bad photo agrees with clean 95.4%; medium photo 98.3%; model alone on bad 0.4%; clean 512x640 to 512x640, 0.00 to 1.00 looks agree 99/99; bad 512x640 to 512x640, 0.00 to 0.58 looks agree 0/0; quick tool on the bad photo 95.4% (36.3s)
+ok   accurate clip: 5 pictures of 448x252 in 8s, 59443 bytes (8.4s)
+ok   captions: [{"s":0,"e":11,"t":"And so my fellow Americans ask not what your country can do for you, ask what you can do for your country."}] (10.4s)
+boxes cleared by the app: [2,16,16,false]
+7-words-after [0.8,0,2,5,"text",[1.193,0,0,0,0,0.379,0,0,0,0,0,0,0,0,0,1]]
+7-plain-after [0.8,0,2,5,"text",[0.83,0,0,0,0,0.258,0,0,0,0,0,0,0,0,0,1]]
+7-graphic-after [0.8,0,2,6,"mg",[0.704,0,0,0,0,0.396,0,0,0,0,0,0,0,0,0,1]]
+ok   new tools after the AI tools: {"untouched":0,"words":10,"graphic":21,"3D":683,"mask":552} (10.6s)
+ok   enhancer stages: grain off by 0.3 err 0; s off by 4.2 err 0 box 0,0,16384,16384 vec 261 lin true; s off by 4.2 err 0 box 0,0,16384,16384 vec 261 lin true (7.9s)
+ok   enhance photo: 1080x1350 in 12.0s with s+s, sharpness 2.3 to 3.5 (12.0s)
+ok   enhance clip: 960x540 to 1920x1080, 8 pictures in 53s, 171642 bytes (53.5s)
+ok   splice and body effect: pieces 2, body effect changed the picture by 26.6 after 4268 ms, difference after the splice 0.00 (5.2s)
+ok   real clips: 19 listed, smoke added, 2.8s (0.4s)
+ok   recipes and whole-clip moves: 34 whole-clip moves, 78 in and out (9.9s)
+ok   voice: 9 voices, first English (United States) 1, made 1.5s (5.0s)
+ok   locked key: apps to share with: youtube (0.3s)
+ok   sign-in link: code arrived, project still open (2.9s)
+ok   effects panel: Face (0.1s)
+ok   back button: sheet closed, then home (3.2s)
+ok   project picture: 0 of 144 parts are black (0.0s)
+music phonk p1: 200 22 of 19 Drift Phonk Beat By JH.mp3  | Drift Phonk Beat By JH.m 51s freesound, In the Zone 112s archive, Alexi Action, Dedpled -  136s wikimedia, Low End Rot 33s archive, Alexi Action - Nightmare 157s wikimedia, Rot 62s archive, Phonk Song [preview] 81s freesound, Turntablism Tools 119s archive
+      file from freesound: 200 audio/mpeg 1223484 cdn.freesound.org
+      file from wikimedia: 200 application/ogg 2155462 upload.wikimedia.org
+      file from archive: 200 audio/mpeg 5068819 dn711100.ca.archive.org
+  music afrobeat p1: 200 4 of 4 Butterfly ( a tribute to Fela Kuti)  | Butterfly ( a tribute to 228s jamendo, wharcha say.mp3 35s freesound, ᴼᴬᵇᵉᵃᵗˢ - Universe 204s wikimedia, ᴼᴬᵇᵉᵃᵗˢ - I Need U (Deep 204s wikimedia
+      file from freesound: 200 audio/mpeg 876132 cdn.freesound.org
+      file from jamendo: 200 audio/mpeg 5397504 prod-1.storage.jamendo.com
+      file from wikimedia: 200 application/ogg 1630871 upload.wikimedia.org
+  music afro p1: 200 22 of 35 U2 Afro Indie (Live)  | U2 Afro Indie (Live) 333s jamendo, 000crazykarate 241s archive, 04-Afro-Vie 233s jamendo, 000crazykarate 241s archive, Ethno Folk Vocal Africa  116s freesound, Afro-Flaute__Adamaximus 233s jamendo, U1 Afro Fusion (Live) 348s jamendo, afro happy 272s jamendo
+      file from freesound: 200 audio/mpeg 2691936 cdn.freesound.org
+      file from jamendo: 200 audio/mpeg 4421120 prod-1.storage.jamendo.com
+      file from wikimedia: 429 text/html; charset=utf-8 3348 upload.wikimedia.org
+      file from archive: 200 audio/mpeg 5506048 dn710604.ca.archive.org
+  music african p1: 200 28 of 242 African tribal drums, beat 1  | African tribal drums, be 198s freesound, Earth Chid 466s archive, African tribal drums, be 156s freesound, Moonlights 288s archive, <div class='fn'> African 80s wikimedia, Inside The MInd 417s archive, Kalimba african 45s freesound, Mind Travel 361s archive
+      file from freesound: 200 audio/mpeg 4672800 cdn.freesound.org
+      file from jamendo: 200 audio/mpeg 6491947 prod-1.storage.jamendo.com
+      file from wikimedia: 200 application/ogg 1296280 upload.wikimedia.org
+      file from archive: 200 audio/mpeg 11174016 dn801703.us.archive.org
+  music hip hop p1: 200 55 of 410 Hip-Hop Sample  | Hip-Hop Sample 54s freesound, realme.flac 110s archive, Dj Mixer Rap Brasília -  349s jamendo, lol.flac 82s archive, Hip-Hop 2 228s jamendo, idk.flac 144s archive, Hip-Hop 1 240s jamendo, зелье памяти 174s archive
+      file from freesound: 200 audio/mpeg 1277124 cdn.freesound.org
+      file from jamendo: 200 audio/mpeg 8248764 prod-1.storage.jamendo.com
+      file from archive: 200 audio/mpeg 2363242 dn721606.ca.archive.org
+  music funk p1: 200 55 of 284 Museum (Fakeout Funk)  | Museum (Fakeout Funk) 317s jamendo, mx lxfx ! 188s archive, India Funk 201s jamendo, xnly jxkxng ! 191s archive, ADRIAN SANCHEZ THONY THO 347s jamendo, lxvxn yxx ! 164s archive, New Funk 02 281s jamendo, thx dxys ! 278s archive
+      file from freesound: 200 audio/mpeg 3600843 cdn.freesound.org
+      file from jamendo: 200 audio/mpeg 9156472 prod-1.storage.jamendo.com
+      file from archive: 200 audio/mpeg 4618560 dn711008.ca.archive.org
+  music gospel p1: 200 33 of 117 Gospel  | Gospel 291s jamendo, зелье памяти 174s archive, gospel 217s jamendo, гора 80s archive, Gospel 291s jamendo, архангел, ч.1 123s archive, (04) Coro Gospel Anima e 124s jamendo, архангел, ч.2 227s archive
+      file from freesound: 200 audio/mpeg 928392 cdn.freesound.org
+      file from jamendo: 200 audio/mpeg 6459904 prod-1.storage.jamendo.com
+      file from wikimedia: 200 application/ogg 762638 upload.wikimedia.org
+      file from archive: 200 audio/mpeg 6944064 dn710702.ca.archive.org
+  music phonk p2: 200 0 of 2   | 
+  sfx whoosh p1: 200 20 of 240 Deep Whoosh #1  | Deep Whoosh #1 3s freesound, Swosh swoosh whoosh air  0s freesound, Swipe Whoosh 0s freesound, whoosh motron very low.w 11s freesound, Melee Combat Whoosh 1s freesound, Cartoony whooshes 2s freesound, processed swish, swoosh, 6s freesound, Whooshes Whips and Swoos 4s freesound
+  new  p1: 200 30 of 3485 Cannibalisme Cinq 2026-12-02 | Cannibalisme Cinq 43s archive, Antikhrist 89s archive, She's From Hell 53s archive, Lie in the Sky 61s archive, Sektor Evil (Pt.3) 113s archive, Marching Over the Corpse 202s archive, Beyond Miscarriage 106s archive, Deadskin 214s archive
+  new hip hop p1: 200 35 of 170 realme.flac 2025-09-05 | realme.flac 110s archive, lol.flac 82s archive, idk.flac 144s archive, зелье памяти 174s archive, гора 80s archive, архангел, ч.1 123s archive, архангел, ч.2 227s archive, BALLIN' 154s archive
+ok   online library: sounds 200 20 https://cdn.freesound.org/previews/351/351256_2247456-hq.mp3; pictures 200 20 https://live.staticflickr.com/76/174156319_e09e4552e9_b.jpg (33.1s)
+ok   cutout with no data: data off, engine ran (24.8s)
+ok   signed app opens: yes (26.6s)
+SMOKE PASS
+-rw-r--r-- 1 runner runner 10879069 Dec 29 15:20 AurenixCut.apk
+-rw-r--r-- 1 runner runner 10879069 Dec 29 15:20 debug.apk
