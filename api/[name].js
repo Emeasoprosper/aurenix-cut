@@ -16,8 +16,10 @@ const who = (s, req) => createHmac('sha256', s.key).update(String(req.headers['x
 const burst = new Map(), flood = (req, max) => { const k = String(req.headers['x-forwarded-for'] || '').split(',')[0] + req.query.name, t = burst.get(k) || [0, Date.now()]; if (Date.now() - t[1] > 6e4) { t[0] = 0; t[1] = Date.now(); } t[0]++; burst.set(k, t); if (burst.size > 5000) burst.clear(); return t[0] > max; };
 // ---- Google sign-in: checks Google's signature itself, keeps no passwords and stores no email ----
 const b64 = s => Buffer.from(String(s), 'base64url'), json = s => JSON.parse(b64(s).toString()); let certs = { at: 0, keys: [] };
+// This name for the app is public, like the site's address. There is no secret behind it.
+const GID = process.env.GOOGLE_CLIENT_ID || '915891276587-2dt3qol92bmie83mfqj9nstebftjeiop.apps.googleusercontent.com';
 async function googleUser(token, nonce) {
- const id = process.env.GOOGLE_CLIENT_ID; if (!id) throw 0; const [h, p, g, x] = String(token).split('.'); if (!g || x) throw 0; const H = json(h), P = json(p); if (H.alg !== 'RS256') throw 0;
+ const id = GID; if (!id) throw 0; const [h, p, g, x] = String(token).split('.'); if (!g || x) throw 0; const H = json(h), P = json(p); if (H.alg !== 'RS256') throw 0;
  if (Date.now() - certs.at > 36e5 || !certs.keys.some(k => k.kid === H.kid)) { const r = await fetch((!process.env.VERCEL && process.env.GOOGLE_CERTS_TEST) || 'https://www.googleapis.com/oauth2/v3/certs'); certs = { at: Date.now(), keys: (await r.json()).keys }; } const k = certs.keys.find(k => k.kid === H.kid); if (!k) throw 0;
  if (!createVerify('RSA-SHA256').update(h + '.' + p).verify(createPublicKey({ key: k, format: 'jwk' }), b64(g))) throw 0; const t = Date.now() / 1000;
  if (P.aud !== id || !['accounts.google.com', 'https://accounts.google.com'].includes(P.iss) || P.exp < t - 30 || P.iat > t + 300 || !P.sub || !nonce || P.nonce !== nonce) throw 0; return { sub: P.sub, n: String(P.given_name || P.name || 'Editor').slice(0, 40) };
@@ -62,7 +64,7 @@ export default async function handler(req, res) {
   if (+req.headers['content-length'] > 60000) return fail(res, 413, 'Too big'); if (flood(req, { sync: 12, search: 40, media: 60, config: 60, publish: 4, like: 30, report: 6, google: 10, session: 10 }[name] || 40)) return fail(res, 429, 'Too many requests. Wait a minute.');
   // Owner actions are accepted only from the owner page itself
   if (post && name !== 'sync' && !APPS.includes(name)) { let o; try { o = new URL(req.headers.origin).host; } catch { } if (o !== req.headers.host) return fail(res, 403, 'Open the owner page to do that'); }
-  if (name === 'config') { const [s] = await read(); res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400'); return res.json({ msg: s.msg, links: s.links || {}, gid: process.env.GOOGLE_CLIENT_ID || '' }); }
+  if (name === 'config') { const [s] = await read(); res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400'); return res.json({ msg: s.msg, links: s.links || {}, gid: GID }); }
   if (name === 'sync') {
    if (!/^[0-9a-f-]{36}$/.test(b.id || '')) return fail(res, 400, 'Bad request'); const ok = await change(s => { const o = Object.hasOwn(s.d, b.id) ? s.d[b.id] : null; if (!o && Object.keys(s.d).length >= 20000) return false; const plat = ['Android', 'iPhone/iPad', 'Windows', 'Mac', 'Linux'].includes(b.plat) ? b.plat : 'Other';
     if (b.opens !== undefined) s.d[b.id] = { first: o?.first || Math.min(Date.now(), n(b.first, 1e14) || Date.now()), at: Date.now(), plat, v: str(b.v, 12), cc: str(req.headers['x-vercel-ip-country'], 2), opens: n(b.opens), mins: n(b.mins), projects: n(b.projects), exports: n(b.exports), tools: Object.fromEntries(Object.entries(b.tools || {}).filter(([k]) => /^[\w:]{1,24}$/.test(k)).slice(0, 150).map(([k, v]) => [k, n(v)])), err: (Array.isArray(b.err) ? b.err : []).slice(-5).map(e => str(e, 160)) };
