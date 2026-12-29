@@ -1,4 +1,4 @@
-name: Find real clips
+name: Fetch real clips
 on: { push: { branches: [clips] } }
 permissions: { contents: write }
 jobs:
@@ -10,7 +10,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
-      - run: node find.mjs 2>&1 | tee log.txt
+      - run: node grab.mjs 2>&1 | tee log.txt
       - run: |
-          mkdir -p out && cp log.txt vercel.json out/ && cd out && git init -q -b clips-results && git add -A && git -c user.name=aurenix-build -c user.email=actions@users.noreply.github.com commit -qm "Clips to choose from"
+          mkdir -p out && cp log.txt vercel.json pick.json out/ && cd out && git init -q -b clips-results && git add -A && git -c user.name=aurenix-build -c user.email=actions@users.noreply.github.com commit -qm "Clips to choose from"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" clips-results
