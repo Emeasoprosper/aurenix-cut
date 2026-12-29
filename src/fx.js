@@ -259,9 +259,9 @@ export const TR2 = {
  tvcut: ['TV switch', 'Digital', 'float s=sin(p*PI);vec2 u=vec2(v.x+(h2(vec2(floor(v.y*90.),floor(p*20.)))-.5)*.2*s,v.y);o=mx(u,u,step(.5,p));o.rgb=mix(o.rgb,vec3(h2(floor(v*vec2(asp,1)*200.)+p*9.)),smoothstep(.55,1.,s)*.85);']
 };
 // Friendly order for the effect tabs
-export const FXTABS = ['Best', 'Phonk', 'Edits', 'Fire', 'Move', 'Light', 'Glitch', 'Party', 'Air', 'Lens', 'Retro', 'Art', 'Split', 'Open, close'];
+export const FXTABS = ['Best', 'Body', 'Phonk', 'Edits', 'Fire', 'Move', 'Light', 'Glitch', 'Party', 'Air', 'Lens', 'Retro', 'Art', 'Screens', 'Open, close'];
 // Small groups that belong together share one shelf
-export const JOIN = { Bling: 'Light', Love: 'Party', Comic: 'Art', Frames: 'Retro' };
+export const JOIN = { Split: 'Screens', Bling: 'Light', Love: 'Party', Comic: 'Art', Frames: 'Retro' };
 // Weak or repeated ones stay out of the shelves, so every effect people see is worth using. Old projects that use them still open.
 export const WEAK = new Set('pinch cylinder prism double fringe flicker tv scan interlace scanup eightbit colorshift slices wave swing pullU pullD pullTL pullTR dizzy jelly stretch mirrorv cols3 grid4 diag checker poster invert hexa hatch emboss gameboy newsprint chalk colordots crystal xray solar trippy paper bluecard redcard duo rain grainfx dust lava wind airpop clouds rainbow colorstrobe diamond pearl lovelight sepia projector filmframe viewfinder cardgather crossblade slicebyslice vhsroll cinemaopen fanpanel narrow heat half'.split(' '));
 export const BEST = 'smeariny neonin fire lightning shatter glitch rgb vhs holo zoomblur punch quake glow flare starfilter disco confetti hearts snowfx petals water drops focus sphere reeded super8 instant torn neon cartoon popart kaleido darkreveal bokehblur embers globe negshock upwardtear'.split(' ');

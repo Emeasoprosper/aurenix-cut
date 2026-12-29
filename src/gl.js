@@ -143,10 +143,22 @@ uniform float sharp,vig,grain,cla;
 #ifdef KEY
 uniform vec3 kc;uniform vec3 kp;uniform vec4 kb;
 #endif
+#if defined(SEG)||defined(BODY)
+uniform sampler2D G;
+#endif
 #ifdef SEG
-uniform sampler2D G;uniform vec4 segc;uniform vec4 segl;uniform float segm;uniform vec3 segk;
+uniform vec4 segc;uniform vec4 segl;uniform float segm;uniform vec3 segk;
 // Read the mask through the picture: neighbours of the same colour count more, so the cut follows the real edge even when the mask is small
 float sgm(vec2 u){vec2 e=1./vec2(textureSize(G,0));vec3 c0=TS(u).rgb;float s=0.,w=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 q=clamp(u+vec2(float(i),float(j))*e*1.1,0.,1.);vec3 d=TS(q).rgb-c0;float k=exp(-dot(d,d)*38.)*(i==0&&j==0?1.6:1.);s+=k*texture(G,q).r;w+=k;}return s/w;}
+#endif
+#ifdef BODY
+// Effects that follow the person. bk = which one, ba = strength, bc = colour
+uniform float bk,ba,bh;uniform vec3 bc;
+float mk(vec2 p){return smoothstep(bh,1.-bh,texture(G,clamp(p,0.,1.)).r)*step(abs(p.x-.5),.5)*step(abs(p.y-.5),.5);}
+float grow(vec2 p,float r){float s=mk(p);for(int i=0;i<20;i++){float g=float(i)*.31416;s=max(s,mk(p+vec2(cos(g)/asp,sin(g))*r));}return s;}
+float halo(vec2 p,float r){float s=0.;for(int i=0;i<44;i++){float g=float(i)*2.4+h2(p*517.)*.8,d=sqrt((float(i)+.5)/44.);s+=mk(p+vec2(cos(g)/asp,sin(g))*d*r);}return s/44.;}
+vec3 hueC(float x){return .5+.5*cos(6.2832*(x+vec3(0.,.33,.67)));}
+vec2 mid(){vec2 c=vec2(0);float w=.001;for(int j=0;j<7;j++)for(int i=0;i<7;i++){vec2 p=(vec2(float(i),float(j))+.5)/7.;float k=texture(G,p).r;c+=p*k;w+=k;}return w>.3?c/w:vec2(.5);}
 #endif
 #if defined(HSL)||defined(SWAP)
 vec3 toH(vec3 c){vec4 K=vec4(0,-1./3.,2./3.,-1),p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g)),q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-6)),d/(q.x+1e-6),q.x);}
@@ -215,6 +227,22 @@ void main(){vec2 u=mix(crop.xy,crop.zw,mix(v,1.-v,flip));
  float e=0.;if(segl.a>0.){for(int i=0;i<16;i++){float g=float(i)*.3927;e=max(e,texture(G,u+vec2(cos(g)/asp,sin(g))*segl.a*.03).r);}e=smoothstep(.4,.6,e);}
  vec4 f=vec4(q,c.a*m);bg=mix(bg,vec4(segl.rgb,1),e);float A2=f.a+bg.a*(1.-f.a);q=A2>0.?(f.rgb*f.a+bg.rgb*bg.a*(1.-f.a))/A2:q;c.a=A2;}
 #endif
+#ifdef BODY
+ {float m=mk(u),A=c.a;vec3 C=bc;vec2 z=vec2(1./asp,1.);
+ if(bk<2.5){float tt=t*(bk>1.5?.5:1.);if(bk>1.5){vec2 d=(u-mid())/z;C=hueC(atan(d.y,d.x)/6.2832+tt);}float w=.004+.011*ba,l=grow(u,w)*(1.-m),h=halo(u,.05+.12*ba)*(1.-m*.75),k=.88+.12*sin(t*9.)*ns(vec2(t*7.,1.));h*=1.-m*.6;q*=1.-(1.-m)*.62*ba;q=mix(q,C,min(.9,h*1.5*(.35+ba)*k)*(1.-m*.8));q=mix(q,mix(C,vec3(1),.72),l*k);A=max(A,max(l,h));}
+ else if(bk<3.5){float w=.005+.03*ba,l=grow(u,w)*(1.-m);q=mix(q,C,l);A=max(A,l);}
+ else if(bk<4.5){float f=0.;for(int i=0;i<18;i++){float e=(float(i)+h2(u*911.+t))/18.;vec2 o=vec2((ns(vec2(u.x*11.,u.y*6.-t*3.4))-.5)*.11*e,-e*(.10+.3*ba));f=max(f,mk(u+o*vec2(1./asp,1.))*(1.-e*.8));}f=max(f,grow(u,.012)*.9);float n=fbm(vec2(u.x*asp*8.,u.y*5.-t*2.6)),n2=fbm(vec2(u.x*asp*17.+4.,u.y*9.-t*4.2));f=clamp(f*(n*1.5+n2*1.1-.42),0.,1.);float g=smoothstep(.06,.42,f)*(1.-m*.93);vec3 F=mix(vec3(.62,.05,.0),vec3(1.,.36,.02),smoothstep(.12,.42,f));F=mix(F,vec3(1.,.78,.22),smoothstep(.4,.68,f));F=mix(F,vec3(1.,.97,.75),smoothstep(.68,.95,f));q*=1.-(1.-m)*.5*ba;q=mix(q,F,g);q+=vec3(1.,.34,.05)*halo(u,.24)*.5*(1.-m*.55)*ba;A=max(A,g);}
+ else if(bk<5.5){float L=0.;for(int j=0;j<2;j++){float s=float(j)*7.3+floor(t*13.)*1.7;vec2 o=(vec2(fbm(u*9.+s),fbm(u*9.+s+31.))-.5)*(.05+.09*ba);float r=.006+.014*float(j);L=max(L,grow(u+o*z,r+.008)-grow(u+o*z,r));}float k=.6+.4*step(.35,h1(floor(t*17.)));L*=k;float h=halo(u,.1)*(1.-m*.7);q*=1.-(1.-m)*.6*ba;q=mix(q,C,min(.85,h*1.3*(.3+ba)*k)*(1.-m*.7));q=mix(q,mix(C,vec3(1),.8),L);A=max(A,max(L,h));}
+ else if(bk<6.5){vec3 B=q;for(int i=5;i>=0;i--){float n=floor(float(i)/2.)+1.,s=mod(float(i),2.)<.5?1.:-1.;vec2 o=vec2(s*n*(.05+.17*ba)*min(1.,.4+.6*abs(sin(t*.9))),0.);vec2 w=u-o;float k=mk(w)*(1.-(n-1.)*.28);B=mix(B,TS(clamp(w,0.,1.)).rgb*(1.-(n-1.)*.12),k);A=max(A,k);}q=mix(B,q,m);}
+ else if(bk<7.5){vec3 B=q;for(int i=6;i>0;i--){float e=float(i);vec2 o=vec2(sin(t*2.6-e*.42),cos(t*1.7-e*.42)*.35)*.045*e*(.25+ba);float k=mk(u-o*z);vec3 G2=hueC(e*.13+t*.15);B=mix(B,mix(TS(clamp(u-o*z,0.,1.)).rgb,G2,.7),k*(1.-e*.1));A=max(A,k*(1.-e*.1));}q=mix(B,q,m);}
+ else if(bk<8.5){float h=clamp(halo(u,.2)*1.5,0.,1.);q*=mix(1.-.9*ba,1.,max(m,h*.55));q+=C*h*(1.-m)*.35*ba;}
+ else if(bk<9.5){vec2 d=(u-mid())/z;float r=length(d),x=fract(r*2.6-t*.55),l=smoothstep(.10,.0,abs(x-.5)*(1.+r))+smoothstep(.5,.0,abs(x-.5))*.28;l*=smoothstep(1.1,.15,r)*(1.-m)*(.35+ba);q=1.-(1.-q)*(1.-clamp(mix(C,vec3(1),l*.35)*l,0.,1.));A=max(A,l);}
+ else if(bk<10.5){vec2 d=(u-mid())/z;float g=atan(d.y,d.x),r=length(d),l=pow(ns(vec2(g*5.+20.,t*.5)),1.5)*.8+pow(ns(vec2(g*13.-t*.4+50.,2.)),3.)*.9;l*=smoothstep(1.2,.05,r)*(1.-m)*(.3+1.2*ba);q*=1.-.45*ba*(1.-m);q=1.-(1.-q)*(1.-clamp(C*l+vec3(1)*halo(u,.06)*(1.-m)*.5*ba,0.,1.));A=max(A,l);}
+ else if(bk<11.5){vec2 c0=mid(),w=(u-c0)/(1.35+.35*ba)+c0+vec2(.05*sin(t*.8)-.05,-.03);float s=halo(w,.03);q*=1.-(1.-m)*s*(.45+.5*ba);A=max(A,(1.-m)*s*.8);}
+ else if(bk<12.5){float n=floor(t*11.),y=floor(u.y*22.),r=step(1.-.55*ba,h2(vec2(y,n)));float x=(h2(vec2(y,n+5.))-.5)*r*.32*ba,s=(.008+.02*r)*ba;vec2 w=u+vec2(x,0);vec3 B=q;float k0=mk(w),kr=mk(w+vec2(s,0)),kb2=mk(w-vec2(s,0));B=mix(B,vec3(TS(clamp(w+vec2(s,0),0.,1.)).r,TS(w).g,TS(clamp(w-vec2(s,0),0.,1.)).b)*(1.+.15*r),k0);B.r=mix(B.r,1.,(kr-k0*kr)*.8);B.gb=mix(B.gb,vec2(.95,1.),(kb2-k0*kb2)*.8);q=B;A=max(A,max(k0,max(kr,kb2)));}
+ else{vec2 g=vec2(mk(u+vec2(.012,0))-mk(u-vec2(.012,0)),mk(u+vec2(0,.012))-mk(u-vec2(0,.012)));vec2 w=(vec2(fbm(u*7.+t*.5),fbm(u*7.-t*.4+9.))-.5)*.09-g*.05;vec2 s=u+vec2(.0,0.);vec3 B=vec3(0);float W2=0.;for(int i=0;i<20;i++){float e=float(i)*2.4,d=.05+.4*sqrt(float(i)/20.);vec2 o=clamp(u+w+vec2(cos(e)/asp,sin(e))*d,0.,1.);float k=pow(1.-mk(o),4.)*exp(-d*7.)+.0001;B+=TS(o).rgb*k;W2+=k;}B/=W2;float ri=clamp(length(g),0.,1.);B=B*(.95+.2*fbm(u*12.+t))+vec3(.75,.95,1.)*ri*.55;q=mix(q,B,m*(.35+.65*ba));}
+ c.a=min(1.,A);}
+#endif
  #ifdef KEY
  if(kb.a>0.){q=mix(kb.rgb,q,c.a);c.a=1.;}
  #endif
@@ -237,6 +265,8 @@ vec3 bl(vec3 b,vec3 s){if(bm==1)return b*s;if(bm==2)return 1.-(1.-b)*(1.-s);if(b
 void main(){vec4 s=texture(S,v),b=texture(B,v);if(xm>0){vec4 x=texture(X,v);float k=xm<3?x.a:lum(x.rgb);if(xm==2||xm==4)k=1.-k;s*=k;}
  vec3 sc=s.a>0.?s.rgb/s.a:vec3(0),bc=b.a>0.?b.rgb/b.a:vec3(0);vec3 r=mix(sc,clamp(bl(bc,sc),0.,1.),b.a);float al=s.a+b.a*(1.-s.a);o=vec4(r*s.a+b.rgb*(1.-s.a),al);}`;
 export const BLENDS = ['Normal','Multiply','Screen','Overlay','Darken','Lighten','Add','Difference','Exclusion','Hard light','Soft light','Colour dodge','Colour burn','Subtract','Colour'];
+// Effects that follow the person: number in the drawing code, name, starting colour (none = the effect has its own colours)
+export const BODY = { neon: [1, 'Neon outline', '#ff2e6e'], rainbow: [2, 'Rainbow glow'], sticker: [3, 'Sticker edge', '#ffffff'], flame: [4, 'On fire'], volt: [5, 'Electric', '#4aa8ff'], clones: [6, 'Clones'], trail: [7, 'Colour trail'], spot: [8, 'Spotlight', '#ffe2b0'], waves: [9, 'Energy waves', '#7a5cff'], rays: [10, 'Hero rays', '#ffd27a'], giant: [11, 'Giant shadow'], bodyglitch: [12, 'Body glitch'], ghosted: [13, 'Invisible'] };
 export const MASKS = ['None','Line','Mirror','Circle','Rectangle','Heart','Star','Pen'];
 const COPY = HEAD + 'void main(){o=texture(S,v)*a;}';
 for (const k in EFFECTS) { const g = JOIN[EFFECTS[k][1]]; if (g) EFFECTS[k] = [EFFECTS[k][0], g, ...EFFECTS[k].slice(2)]; }

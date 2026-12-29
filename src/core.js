@@ -4,16 +4,33 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const DEF = { x: 0, y: 0, scale: 100, sx: 100, sy: 100, rot: 0, rx: 0, ry: 0, z: 0, ax: 0, ay: 0, op: 100, vol: 100, rad: 0,
  whi: 0, blk: 0, dhz: 0, gam: 0, gr: 0, gg: 0, gb: 0, cla: 0, bri: 0, con: 0, sat: 0, exp: 0, temp: 0, tint: 0, hue: 0, hi: 0, sh: 0, fade: 0, vib: 0, sr: 0, sg: 0, sb: 0, hr: 0, hg: 0, hb: 0, sharp: 0, vig: 0, grain: 0, fs: 100,
- mx: 0, my: 0, mw: 60, mh: 60, mr: 0, mf: 5, trim: 100, reveal: 100, q0x: 0, q0y: 0, q1x: 0, q1y: 0, q2x: 0, q2y: 0, q3x: 0, q3y: 0, mc: 0 };
-const bz = (x1, y1, x2, y2) => x => { let u = x; for (let i = 0; i < 8; i++) { const v = 1 - u, X = 3 * v * v * u * x1 + 3 * v * u * u * x2 + u * u * u - x, d = 3 * v * v * x1 + 6 * v * u * (x2 - x1) + 3 * u * u * (1 - x2); if (Math.abs(X) < 1e-4 || !d) break; u = clamp(u - X / d, 0, 1); } const v = 1 - u; return 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u; };
+ mx: 0, my: 0, mw: 60, mh: 60, mr: 0, mf: 5, trim: 100, reveal: 100, q0x: 0, q0y: 0, q1x: 0, q1y: 0, q2x: 0, q2y: 0, q3x: 0, q3y: 0, mc: 0, body: 60 };
+const bz = (x1, y1, x2, y2) => x => { let u = x, X = 1; const at = u => { const v = 1 - u; return 3 * v * v * u * x1 + 3 * v * u * u * x2 + u * u * u - x; }; for (let i = 0; i < 8; i++) { const v = 1 - u, d = 3 * v * v * x1 + 6 * v * u * (x2 - x1) + 3 * u * u * (1 - x2); X = at(u); if (Math.abs(X) < 1e-5 || !d) break; u = clamp(u - X / d, 0, 1); } if (Math.abs(at(u)) > 1e-4) { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { u = (lo + hi) / 2; if (at(u) < 0) lo = u; else hi = u; } } const v = 1 - u; return 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u; };
 const bounce = x => { const n = 7.5625, d = 2.75; return x < 1 / d ? n * x * x : x < 2 / d ? n * (x -= 1.5 / d) * x + .75 : x < 2.5 / d ? n * (x -= 2.25 / d) * x + .9375 : n * (x -= 2.625 / d) * x + .984375; };
 export const EASE = { linear: x => x, ease: bz(.33, 0, .67, 1), in: bz(.55, 0, 1, .45), out: bz(0, .55, .45, 1), snap: bz(.9, 0, .1, 1), over: bz(.34, 1.56, .64, 1), bounce, elastic: x => x <= 0 ? 0 : x >= 1 ? 1 : 2 ** (-10 * x) * Math.sin((x * 10 - .75) * 2.0944) + 1, hold: x => x < 1 ? 0 : 1 };
 export const EASE_LABEL = { linear: 'Linear', ease: 'Easy ease', in: 'Ease in', out: 'Ease out', snap: 'Snappy', over: 'Overshoot', bounce: 'Bounce', elastic: 'Elastic', hold: 'Hold' };
-const easef = e => Array.isArray(e) ? bz(...e) : EASE[e] || EASE.linear;
+// 'bounce@.2:.7' is the part of a bounce between those two moments, used when a clip is cut in the middle of one
+const easef = e => { if (Array.isArray(e)) return bz(...e); if (EASE[e]) return EASE[e]; const m = /^(\w+)@([\d.]+):([\d.]+)$/.exec(e), f = m && EASE[m[1]]; if (!f) return EASE.linear; const a = +m[2], b = +m[3], p = f(a), q = f(b) - p || 1; return x => (f(a + (b - a) * x) - p) / q; };
 export function kfAt(ks, t) {
  if (t <= ks[0][0]) return ks[0][1]; const n = ks.length; if (t >= ks[n - 1][0]) return ks[n - 1][1];
  let i = 0; while (ks[i + 1][0] <= t) i++; const [a, v, e] = ks[i], [b, w] = ks[i + 1]; return v + (w - v) * easef(e)((t - a) / (b - a));
 }
+// Cut a keyframe list at time t. Both halves together move exactly like the whole did, whatever the easing.
+const BZP = { linear: [1 / 3, 1 / 3, 2 / 3, 2 / 3], ease: [.33, 0, .67, 1], in: [.55, 0, 1, .45], out: [0, .55, .45, 1], snap: [.9, 0, .1, 1], over: [.34, 1.56, .64, 1] };
+export function cutKeys(ks, t) {
+ const v = kfAt(ks, t), sh = q => [q[0] - t, ...q.slice(1)], i = ks.findLastIndex(q => q[0] <= t + 1e-6), a = ks[i], b = ks[i + 1]; if (!a) return [[], ks.map(sh), v]; if (!b) return [ks.map(q => [...q]), [], v]; if (t - a[0] < .002) return [ks.slice(0, i + 1).map(q => [...q]), ks.slice(i).map(sh), v];
+ const L = ks.slice(0, i).map(q => [...q]), R = ks.slice(i + 1).map(sh), e = a[2], w = b[0] - a[0], x = (t - a[0]) / w, dv = b[1] - a[1], P = Array.isArray(e) ? e : BZP[e] || (EASE[e] || /@/.test(e) ? null : BZP.linear);
+ if (e === 'hold') return [[...L, [...a], [t, v, 'hold']], [[0, v, 'hold'], ...R], v];
+ if (P) { let lo = 0, hi = 1; const at = (u, p, q) => 3 * (1 - u) ** 2 * u * p + 3 * (1 - u) * u * u * q + u ** 3; for (let n = 0; n < 40; n++) { const m = (lo + hi) / 2; if (at(m, P[0], P[2]) < x) lo = m; else hi = m; } const u = (lo + hi) / 2, mx = (p, q) => p + (q - p) * u, half = k => { const [p, q] = [P[k], P[k + 2]], A = mx(0, p), B = mx(p, q), C = mx(q, 1), D = mx(A, B), E = mx(B, C); return [A, D, mx(D, E), E, C]; }, X = half(0), Y = half(1);
+  if (Math.abs(Y[2]) > .004 && Math.abs(1 - Y[2]) > .004) { const l = [X[0] / X[2], Y[0] / Y[2], X[1] / X[2], Y[1] / Y[2]], r = [(X[3] - X[2]) / (1 - X[2]), (Y[3] - Y[2]) / (1 - Y[2]), (X[4] - X[2]) / (1 - X[2]), (Y[4] - Y[2]) / (1 - Y[2])]; return [[...L, [a[0], a[1], l], [t, v, 'linear']], [[0, v, r], ...R], v]; } }
+ if (typeof e === 'string') { const m = /^(\w+)@([\d.]+):([\d.]+)$/.exec(e), n = m ? m[1] : e, p = m ? +m[2] : 0, q = m ? +m[3] : 1, z = p + (q - p) * x, f = EASE[n]; if (f && Math.abs(f(z) - f(p)) > .004 && Math.abs(f(q) - f(z)) > .004) return [[...L, [a[0], a[1], `${n}@${+p.toFixed(5)}:${+z.toFixed(5)}`], [t, v, 'linear']], [[0, v, `${n}@${+z.toFixed(5)}:${+q.toFixed(5)}`], ...R], v]; }
+ // Anything else becomes short straight steps
+ const f = easef(e), step = (p, q, o) => Array.from({ length: 30 }, (_, n) => { const z = p + (q - p) * n / 30; return [a[0] + z * w - o, a[1] + dv * f(z), 'linear']; });
+ return [[...L, ...step(0, x, 0), [t, v, 'linear']], [...step(x, 1, t), ...R], v];
+}
+// c.pf (and pf on effects and animations) says which part of the original a spliced piece is, so long effects carry on instead of starting again
+export const part = (pf, d, tl) => { if (!pf) return [tl, d]; const D = d / Math.max(.001, pf[1] - pf[0]); return [tl + pf[0] * D, D]; };
+export const cutPart = (pf, x) => { const [a, b] = pf || [0, 1], m = a + (b - a) * x; return [[a, m], [m, b]]; };
 // ---- expressions: a tiny parser, so a shared project can never run code ----
 const h = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 export const noise1 = x => { const i = Math.floor(x), f = x - i, k = f * f * (3 - 2 * f); return (h(i) + (h(i + 1) - h(i)) * k) * 2 - 1; };
@@ -47,7 +64,7 @@ const seedOf = s => { let n = 0; for (const c of s) n = (n * 31 + c.charCodeAt(0
 export function val(c, k, t) {
  const base = c.p[k] ?? DEF[k] ?? 0, ks = c.k && c.k[k]; let v = ks && ks.length ? kfAt(ks, t) : base;
  const x = c.ex && c.ex[k];
- if (x) try { v = compile(x)({ time: t, value: v, dur: c.d, index: c.tr || 0, pi: Math.PI, beat: Math.exp(-(t * 2 % 1) * 5), seed: seedOf(c.id + k),
+ if (x) try { v = compile(x)({ time: part(c.pf, c.d, t)[0], value: v, dur: part(c.pf, c.d, t)[1], index: c.tr || 0, pi: Math.PI, beat: Math.exp(-(t * 2 % 1) * 5), seed: seedOf(c.id + k),
   loop: m => { if (!ks || ks.length < 2) return v; const a = ks[0][0], L = ks[ks.length - 1][0] - a; let u = (t - a) / L; if (u < 0) return v; u = m ? 1 - Math.abs(u % 2 - 1) : u % 1; return kfAt(ks, a + u * L); } }); if (!isFinite(v)) v = base; } catch { }
  return v;
 }
@@ -61,6 +78,8 @@ export function quad(c, t, g) { const v = k => val(c, k, t), a = v('mw') / 200 *
 export const CURVES = { montage: ['Montage', [1, 1, 4, 4, .5, .5, 1]], hero: ['Hero', [1, 3, .4, .4, 3, 1, 1]], bullet: ['Bullet', [5, 5, .4, .4, .4, 5, 5]], jump: ['Jump cut', [1, 1, 6, 6, 6, 1, 1]], flashin: ['Flash in', [6, 5, 2, 1, 1, 1, 1]], flashout: ['Flash out', [1, 1, 1, 1, 2, 5, 6]] };
 const N = 120;
 export function curveTab(cv) { const k = cv.join(); if (cache.has('c' + k)) return cache.get('c' + k); const s = [0]; let a = 0; for (let i = 0; i < N; i++) { const x = (i + .5) / N * (cv.length - 1), j = Math.floor(x), f = EASE.ease(x - j); a += cv[j] + (cv[Math.min(j + 1, cv.length - 1)] - cv[j]) * f; s.push(a); } const r = { mean: a / N, s: s.map(v => v / a) }; cache.set('c' + k, r); return r; }
+// The two halves of a speed curve. x is where the cut is, 0 to 1. The numbers are scaled so each half lasts exactly as long as it did.
+export function cutCurve(cv, x) { const n = cv.length - 1, at = u => { const z = clamp(u, 0, 1) * n, j = Math.min(n - 1, Math.floor(z)); return cv[j] + (cv[j + 1] - cv[j]) * EASE.ease(z - j); }, T = curveTab(cv), s = x * N, i = Math.min(N - 1, Math.floor(s)), u = T.s[i] + (T.s[i + 1] - T.s[i]) * (s - i), mk = (a, b, k) => { const L = Array.from({ length: 7 }, (_, q) => at(a + (b - a) * q / 6)), r = k * T.mean / (b - a) / curveTab(L).mean; return L.map(v => v * r); }; return { u, a: mk(0, x, u), b: mk(x, 1, 1 - u) }; }
 export const isAV = c => c.type === 'video' || c.type === 'audio';
 // Seconds of real footage in a clip. c.x is how much longer it was dragged; that part repeats or plays back and forth.
 export const baseDur = c => Math.max(.05, (c.out - c.in) / (c.curve ? curveTab(c.curve).mean : c.speed || 1));
@@ -105,11 +124,11 @@ Object.assign(ANIM, moves(E));
 export const COMBOS = combos(E, noise1);
 export function animMods(c, tl) {
  const m = { x: 0, y: 0, scale: 1, rot: 0, rx: 0, ry: 0, op: 1, sx: 1, sy: 1, fx: [] }; const a = c.an; if (!a) return m;
- const add = o => { if (!o) return; for (const k in o) if (k === 'fx') { for (const f of Array.isArray(o.fx[0]) ? o.fx : [o.fx]) if (f[1] > .005) m.fx.push(f); } else if (k === 'scale' || k === 'op' || k === 'sx' || k === 'sy') m[k] *= o[k]; else m[k] += o[k]; };
+ let TT, DD; const add = o => { if (!o) return; for (const k in o) if (k === 'fx') { for (const f of Array.isArray(o.fx[0]) ? o.fx : [o.fx]) if (f[1] > .005) m.fx.push([f[0], f[1], TT ?? tl, DD ?? c.d]); } else if (k === 'scale' || k === 'op' || k === 'sx' || k === 'sy') m[k] *= o[k]; else m[k] += o[k]; };
  if (a.in && tl < a.in[1] && ANIM[a.in[0]]) add(ANIM[a.in[0]][1](clamp(tl / a.in[1], 0, 1)));
  if (a.out && tl > c.d - a.out[1] && ANIM[a.out[0]]) add(ANIM[a.out[0]][1](clamp((c.d - tl) / a.out[1], 0, 1)));
- if (a.combo && COMBOS[a.combo[0]]) add(COMBOS[a.combo[0]][1](clamp(tl / Math.max(.05, c.d), 0, 1), tl * (a.combo[1] || 1), c.d));
- if (a.loop && LOOPS[a.loop[0]]) add(LOOPS[a.loop[0]][1](tl * (a.loop[1] || 1))); return m;
+ if (a.combo && COMBOS[a.combo[0]]) { const [T, D] = [TT, DD] = part(a.combo[2], c.d, tl); add(COMBOS[a.combo[0]][1](clamp(T / Math.max(.05, D), 0, 1), T * (a.combo[1] || 1), D)); }
+ if (a.loop && LOOPS[a.loop[0]]) { [TT, DD] = part(a.loop[2], c.d, tl); add(LOOPS[a.loop[0]][1](TT * (a.loop[1] || 1))); } return m;
 }
 // ---- IndexedDB ----
 let dbp; const open = () => dbp ||= new Promise((ok, no) => { const r = indexedDB.open('aurenix-cut', 1); r.onupgradeneeded = () => { for (const s of ['projects', 'media', 'kv']) r.result.createObjectStore(s); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });

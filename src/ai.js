@@ -9,11 +9,11 @@ const make = async (k, cls, model, o) => S[k] ||= (async () => { const { m, f } 
 const wantsFace = c => c.beauty || c.prop && c.prop !== 'none';
 export const AI = {
  n: 0,
- wants: c => (c.type === 'video' || c.type === 'image') && (c.seg && !c.seg.k || wantsFace(c)),
- need: c => Promise.all([c.seg && !c.seg.k && AI.loadSeg(), wantsFace(c) && AI.loadFace()]),
+ wants: c => (c.type === 'video' || c.type === 'image') && ((c.seg || c.body) && !c.seg?.k || wantsFace(c)),
+ need: c => Promise.all([(c.seg || c.body) && !c.seg?.k && AI.loadSeg(), wantsFace(c) && AI.loadFace()]),
  loadFace: () => make('face', 'FaceLandmarker', 'face_landmarker.task', { numFaces: 3 }),
  loadSeg: () => make('seg', 'ImageSegmenter', 'selfie_segmenter.tflite', { outputConfidenceMasks: true, outputCategoryMask: false }),
- ready: c => (!c.seg || c.seg.k || S.segR) && (!wantsFace(c) || S.faceR),
+ ready: c => (!c.seg && !c.body || c.seg?.k || S.segR) && (!wantsFace(c) || S.faceR),
  stamp: src => src.currentTime ?? (src.tagName ? NaN : 0),
  faces(src, id) { const k = 'f' + id, t = AI.stamp(src), l = last.get(k); if (l && l.t === t && l.src === src) return l.v; let v = l?.v || []; try { v = S.faceR.detectForVideo(src, clock += 33).faceLandmarks; } catch (e) { console.warn(e.message); } last.set(k, { t, v, src }); return v; },
  segment(src, id) { const k = 's' + id, t = AI.stamp(src), l = last.get(k); if (l && l.t === t && l.src === src) return l.v; let v = l?.v; const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height, sm = small[id] ||= document.createElement('canvas'), k2 = Math.min(1, 384 / Math.max(sw, sh)); sm.width = Math.round(sw * k2); sm.height = Math.round(sh * k2); sm.getContext('2d', { willReadFrequently: true }).drawImage(src, 0, 0, sm.width, sm.height); try { S.segR.segmentForVideo(sm, clock += 33, r => { const m = r.confidenceMasks.at(-1), a = m.getAsFloat32Array(), w = m.width, h = m.height, d = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d[(h - 1 - y) * w + x] = a[y * w + x] * 255; v = { d, w, h }; }); } catch (e) { console.warn(e.message); } last.set(k, { t, v, src }); return v; }

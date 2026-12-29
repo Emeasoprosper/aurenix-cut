@@ -48,7 +48,7 @@ export function schedule(ctx, dest, list, from, t0, all) {
  const nodes = []; for (const { c, at, g, buf } of list) {
   if (!buf || at + c.d <= from) continue; const o = Math.max(0, from - at), when = t0 + Math.max(0, at - from), len = c.d - o; if (len < .02) continue;
   const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = buf; chain(ctx, c, s).connect(v).connect(dest); const n = Math.max(2, Math.ceil(len * 20)), a = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const tl = o + i / (n - 1) * len; let k = Math.max(0, val(c, 'vol', tl)) / 100 * g; if (c.fi) k *= clamp(tl / c.fi, 0, 1); if (c.fo) k *= clamp((c.d - tl) / c.fo, 0, 1); if (c.duck) { let d = 9; for (const x of all) if (x.c !== c && !x.c.duck && x.c.role !== 'music') { const T = at + tl; d = Math.min(d, T < x.at ? x.at - T : T > x.at + x.c.d ? T - x.at - x.c.d : 0); } k *= .22 + .78 * clamp(d / .4, 0, 1); } a[i] = k; }
+  for (let i = 0; i < n; i++) { const tl = o + i / (n - 1) * len; let k = Math.max(0, val(c, 'vol', tl)) / 100 * g; if (c.fi) k *= clamp((tl + (c.fa || 0)) / c.fi, 0, 1); if (c.fo) k *= clamp((c.d - tl + (c.fb || 0)) / c.fo, 0, 1); if (c.duck) { let d = 9; for (const x of all) if (x.c !== c && !x.c.duck && x.c.role !== 'music') { const T = at + tl; d = Math.min(d, T < x.at ? x.at - T : T > x.at + x.c.d ? T - x.at - x.c.d : 0); } k *= .22 + .78 * clamp(d / .4, 0, 1); } a[i] = k; }
   try { v.gain.setValueCurveAtTime(a, when, len); } catch { v.gain.value = a[0]; } s.start(when, o, len + .4); nodes.push(s, v);
  } return nodes;
 }

@@ -1,6 +1,6 @@
 // Moving previews. Every effect, animation, transition and text style acts itself out on a small tile.
 import { h } from './ui.js';
-import { Renderer, FILTERS, GK, EFFECTS } from './gl.js';
+import { Renderer, FILTERS, GK, EFFECTS, BODY, hex } from './gl.js';
 import { clamp, ANIM, LOOPS, COMBOS, noise1 } from './core.js';
 import * as D from './draw.js';
 import { drawMG, newMG } from './mg.js';
@@ -24,6 +24,9 @@ const plain = (s, x, w, hh) => { const a = s.naturalWidth || s.width, b = s.natu
 const show = (o, x, w, hh) => { R.clear(null); R.copy(o, null); R.put(o); R.blit(x, w, hh); };
 // ---- what each tile draws: fn(ctx, w, h, seconds) returns false while its picture is still loading ----
 export const fxTile = (recipe, fl, n = 0) => (x, w, hh, t) => { const s = own || pic(n); if (!s) return false; if (!gl()) return plain(s, x, w, hh); let o = base(s, own ? 'own' : 'p' + n % PICS, own ? ver : 0, fl); const T = t % 3; for (const [id, k] of recipe) if (EFFECTS[id]) o = R.effect(id, o, k / 100, T, 3); show(o, x, w, hh); };
+// Body effects are shown on a surfer whose outline was cut out once
+let bod; const body = () => { if (bod) return bod.ok ? bod : null; bod = {}; const a = new Image(), b = new Image(); a.src = '/media/body.jpg'; b.src = '/media/bodym.png'; Promise.all([a.decode(), b.decode()]).then(() => { const k = h('canvas'); k.width = b.width; k.height = b.height; const x = k.getContext('2d', { willReadFrequently: true }); x.translate(0, k.height); x.scale(1, -1); x.drawImage(b, 0, 0); const p = x.getImageData(0, 0, k.width, k.height).data; bod.m = new Uint8Array(k.width * k.height).map((_, i) => p[i * 4]); bod.mw = k.width; bod.mh = k.height; bod.im = a; bod.ok = 1; }, () => { bod = null; }); return null; };
+export const bodyTile = id => (x, w, hh, t) => { const s = body(); if (!s) return false; if (!gl()) return plain(s.im, x, w, hh); const q = up(s.im, 'body', 0), g = R.data('bodym', s.m, s.mw, s.mh, 1, 0); show(R.source(q, W, H, ['BODY'], { crop: [0, 0, 1, 1], flip: [0, 0], A: Z, F: Z, Fs: 0, sharp: 0, vig: 0, grain: 0, t: t % 6, G: g, bk: BODY[id][0], ba: .6, bh: .1, bc: hex(BODY[id][2] || '#ffffff') }), x, w, hh); };
 export const filterTile = (id, n = 0) => (x, w, hh) => { const s = own || pic(n); if (!s) return false; if (!gl()) return plain(s, x, w, hh); show(base(s, own ? 'own' : 'p' + n % PICS, own ? ver : 0, id), x, w, hh); };
 export const transTile = (id, n = 0) => (x, w, hh, t) => { const A = own || pic(n), B = ownB || pic(n + 1); if (!A || !B) return false; if (!gl()) return plain(t % 2.4 < 1 ? A : B, x, w, hh); const q = t % 2.4, p = clamp((q - .55) / .9, 0, 1), a = base(A, own ? 'own' : 'p' + n % PICS, own ? ver : 0), b = base(B, ownB ? 'ownB' : 'p' + (n + 1) % PICS, ownB ? ver : 0), o = R.trans(id, a, b, p, t); R.put(a); R.put(b); show(o, x, w, hh); };
 // One frame of a template preview: a shot, and the next one while they change over
