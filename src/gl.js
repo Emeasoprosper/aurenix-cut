@@ -326,6 +326,8 @@ export class Renderer {
  }
  source(s, w, h, d, U) { const r = this.get(w, h); this.pass('src' + d.join(), SRC.replace('\n', '\n' + d.map(x => `#define ${x}\n`).join('')), r, { S: s, px: [1 / s.w, 1 / s.h], asp: s.w / s.h, ori: s.up ? s.ori?.[s.kind] || TOPDOWN : NOFLIP, ...U }); return r; }
  effect(id, s, amt, t, dd = 3) { const e = EFFECTS[id] || REVEAL[id]; if (!e || BAD['fx' + id] > 1) return s; const r = this.get(s.w, s.h); this.pass('fx' + id, FXH + `void main(){${e[2]}}`, r, { S: s, t, dd, a: amt, asp: s.w / s.h, px: [1 / s.w, 1 / s.h] }); this.put(s); return r; }
+ // Blend an effect back over the picture it started from, and turn its colours. Only what the effect changed is recoloured.
+ mixfx(A, B, m, hue) { const r = this.get(B.w, B.h); this.pass('mixfx', HEAD + 'uniform sampler2D B;uniform float m,hu;void main(){vec4 a0=texture(S,v),b=texture(B,v);if(hu!=0.){vec3 y=vec3(dot(b.rgb,vec3(.299,.587,.114)),dot(b.rgb,vec3(.596,-.274,-.322)),dot(b.rgb,vec3(.211,-.523,.312)));float c=cos(hu),s=sin(hu);vec2 q=vec2(y.y*c-y.z*s,y.y*s+y.z*c);vec3 n=vec3(y.x+.956*q.x+.621*q.y,y.x-.272*q.x-.647*q.y,y.x-1.106*q.x+1.703*q.y);b.rgb=mix(b.rgb,clamp(n,0.,b.a),clamp(length(b.rgb-a0.rgb)*3.,0.,1.));}o=mix(a0,b,m);}', r, { S: A, B, m, hu: hue }); this.put(A); this.put(B); return r; }
  trans(id, A, B, p, t) { if (!TRANS[id] || BAD['tr' + id] > 1) id = 'dissolve'; const e = TRANS[id], r = this.get(A.w, A.h); this.pass('tr' + id, TRH + `void main(){${e[2]}}`, r, { S: A, B, p, t, asp: A.w / A.h, px: [1 / A.w, 1 / A.h] }); return r; }
  layer(s, target, U, blend = 1) { this.pass('layer', LAYER, target, { S: s, ...U }, blend); }
  copy(s, target, a = 1, blend) { this.pass('copy', COPY, target, { S: s, a }, blend); }

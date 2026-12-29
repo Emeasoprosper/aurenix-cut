@@ -127,3 +127,10 @@ export function parseCube(s) { let n = 0; const d = []; for (const l of s.split(
 
 // From a point on the screen (-1..1) back to a point on a flat layer (-1..1), through any turn or 3D tilt
 export function unproject(M, x, y) { const a = M.m11 - x * M.m14, b = M.m21 - x * M.m24, e = x * M.m44 - M.m41, c = M.m12 - y * M.m14, d = M.m22 - y * M.m24, f = y * M.m44 - M.m42, D = a * d - b * c || 1e-9; return [(e * d - b * f) / D, (a * f - e * c) / D]; }
+
+// ---- beats on a sound ----
+// c.bt = { on, m: 1 strong beats | 2 every beat, a: every beat found (seconds in the file), k: which one is the first strong beat, add, del }
+const fileBeats = B => { const A = (B.a || []).filter((_, i) => B.m === 2 || (i - (B.k || 0)) % 4 === 0), near = (l, t) => l?.some(x => Math.abs(x - t) < .03); return [...(B.on ? A.filter(t => !near(B.del, t)) : []), ...(B.add || [])].sort((a, b) => a - b); };
+export function localOf(c, s) { const b = baseDur(c); if (!c.curve) return (c.rev ? c.out - s : s - c.in) / (c.speed || 1); if (s < c.in || s > c.out) return -1; const q = { ...c, x: 0, d: b }; let a = 0, z = b; for (let i = 0; i < 22; i++) { const m = (a + z) / 2; if ((srcTime(q, m) < s) !== !!c.rev) a = m; else z = m; } return a; }
+export function clipBeats(c) { if (!c.bt) return []; const b = baseDur(c), L = fileBeats(c.bt).map(s => localOf(c, s)).filter(t => t >= -.005 && t < b).map(t => Math.max(0, t)); if (!c.x || c.lp === 'hold') return L.sort((x, y) => x - y); const o = []; for (let i = 0; i * b < c.d; i++) for (const t of L) { const q = i * b + (c.lp === 'loop' || i % 2 === 0 ? t : b - t); if (q < c.d) o.push(q); } return o.sort((x, y) => x - y); }
+export const beatTimes = p => { const o = [...(p.marks || [])]; for (const c of p.clips) if (c.bt && isAV(c)) for (const t of clipBeats(c)) o.push(c.s + t); o.sort((a, b) => a - b); return o.filter((t, i) => !i || t - o[i - 1] > .03); };

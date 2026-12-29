@@ -45,6 +45,7 @@ export class Flat {
   x.putImageData(m, 0, 0); if (K && U.kb?.[3]) { x.globalCompositeOperation = 'destination-over'; x.fillStyle = css(U.kb); x.fillRect(0, 0, r.w, r.h); x.globalCompositeOperation = 'source-over'; }
  }
  effect(id, s, amt) { if (!/blur/i.test(id) || amt < .01) return s; const r = this.get(s.w, s.h); r.x.filter = `blur(${(amt * Math.min(s.w, s.h) * .06).toFixed(1)}px)`; r.x.drawImage(s.c, 0, 0); r.x.filter = 'none'; this.put(s); return r; }
+ mixfx(A, B, m) { const r = this.get(B.w, B.h); r.x.drawImage(A.c, 0, 0); r.x.globalAlpha = m; r.x.drawImage(B.c, 0, 0); this.on(r); if (A !== B) this.put(A); this.put(B); return r; }
  // Slides slide, wipes wipe, and everything else melts from one picture into the next
  trans(id, A, B, p) { const r = this.get(A.w, A.h), x = r.x, e = p * p * (3 - 2 * p), m = /(L|R|U|D)$/.exec(id)?.[1], dx = m === 'L' ? -1 : m === 'R' ? 1 : 0, dy = m === 'U' ? -1 : m === 'D' ? 1 : 0; if (m) { x.drawImage(A.c, dx * e * A.w, dy * e * A.h); x.drawImage(B.c, dx * (e - 1) * A.w, dy * (e - 1) * A.h); } else { x.globalAlpha = 1 - e; x.drawImage(A.c, 0, 0); x.globalCompositeOperation = 'lighter'; x.globalAlpha = e; x.drawImage(B.c, 0, 0); this.on(r); } return r; }
  layer(s, target, U, blend = 1) {

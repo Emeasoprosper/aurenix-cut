@@ -2,7 +2,7 @@
 import { Input, BlobSource, ALL_FORMATS, CanvasSink, Output, Mp4OutputFormat, WebMOutputFormat, MovOutputFormat, BufferTarget, StreamTarget, CanvasSource, AudioBufferSource, canEncodeVideo, canEncodeAudio } from 'mediabunny';
 import { Flat } from './flat.js'; import { Renderer, hasChip, FILTERS, GK, hex, BLENDS } from './gl.js';
 import * as MG from './mg.js';
-import { db, val, animMods, srcTime, rateAt, total, clamp, layout, noise1 } from './core.js';
+import { db, val, animMods, srcTime, rateAt, total, clamp, layout, noise1, beatTimes } from './core.js';
 import * as D from './draw.js';
 import * as A from './audio.js';
 import { AI } from './ai.js';
@@ -17,7 +17,7 @@ export class Engine {
  // The phone can take the graphics chip back when memory is low. If it does not return by itself, start a fresh one.
  gpu() { const gc = document.createElement('canvas'), r = hasChip() ? new Renderer(gc) : new Flat(gc); this.gc = gc; this.r = r; this.lost = false; gc.addEventListener('webglcontextlost', e => { e.preventDefault(); if (this.gc !== gc || this.gone) return; this.lost = true; this.revived = (this.revived || 0) + 1; setTimeout(() => { if (this.gc === gc && this.lost) this.regain(); }, 1200); }); gc.addEventListener('webglcontextrestored', () => { if (this.gc !== gc) return; this.r.init(); this.lost = false; this.draw(); }); }
  regain() { if (this.gone) return; const old = this.gc; try { this.gpu(); old.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); this.draw(); } catch { this.lost = true; setTimeout(() => { if (this.lost) this.regain(); }, 2500); } }
- set(p) { this.p = p; layout(p.clips); this.dur = total(p.clips); this.size(); }
+ set(p) { this.p = p; layout(p.clips); this.dur = total(p.clips); this.bts = beatTimes(p); this.size(); }
  size(h) { const p = this.p, s = h ? h / Math.min(p.w, p.h) : Math.min(1, (this.max || 720) / Math.min(p.w, p.h)); this.cv.width = Math.round(p.w * s / 2) * 2; this.cv.height = Math.round(p.h * s / 2) * 2; }
  async preload(cs = this.p.clips) { await Promise.all(cs.map(async c => { if (c.type === 'comp') return this.preload(c.clips); if (c.m) await getMedia(c.m); if (c.lut && !c.lutd) { const l = await db.get('media', c.lut); if (l) Object.defineProperty(c, 'lutd', { value: l.cube, enumerable: false, configurable: true }); } if (c.seg?.k) await loadAt(c.seg.k, c.type === 'image' ? 0 : c.in || 0); if (AI.wants(c)) { const n = AI.need(c); if (this.exp) await n; else n.then(() => this.later()).catch(e => this.onerr?.(e)); } if (c.type === 'mg') await Promise.all((MG.MGF[c.mg.id] || []).map(f => D.loadFont(f))); if (c.type === 'text') { if (c.tx.fontM) await userFont(c.tx.fontM, c.tx.font); else await D.loadFont(c.tx.font); } })); }
  // ---- preview video elements ----
@@ -70,7 +70,10 @@ export class Engine {
   return this.fx(c, tl, o);
  }
  grade(c, tl) { const A2 = new Float32Array(GK.map(k => val(c, k, tl) / 100)), f = FILTERS[c.fl] ? FILTERS[c.fl][2] : null, r = this.r, o = { U: { A: A2, F: new Float32Array(GK.map(k => (f && f[k] || 0) / 100)), Fs: f ? val(c, 'fs', tl) / 100 : 0, sharp: val(c, 'sharp', tl) / 100, cla: val(c, 'cla', tl) / 100, vig: val(c, 'vig', tl) / 100, grain: val(c, 'grain', tl) / 100 } }; if (c.cv) o.curve = r.data('cv' + c.id, curveBytes(c.cv), 256, 1, 4, JSON.stringify(c.cv)); if (c.hsl) { const h = new Float32Array(24); for (const i in c.hsl) h.set(c.hsl[i].map(v => v / 100), i * 3); o.hsl = h; } if (c.lutd) o.lut = r.lut('lut' + c.lut, c.lutd); return o; }
- fx(c, tl, o) { for (const [id] of c.fxs || []) { const a = val(c, 'fx_' + id, tl) / 100; if (a > .004) { const v = (c.fv?.[id] ?? 100) / 100; o = this.r.effect(id, o, a, tl * v, c.d * v); } } for (const [id, a] of animMods(c, tl).fx) o = this.r.effect(id, o, a, tl, c.d); return o; }
+ // How hard the music is hitting right now: 1 on a beat, fading to 0 over len seconds
+ pulse(t, len) { const B = this.bts || []; let a = 0, z = B.length; while (a < z) { const m = a + z >> 1; if (B[m] <= t + .012) a = m + 1; else z = m; } return a ? Math.max(0, 1 - Math.max(0, t - B[a - 1]) / len) ** 1.4 : 0; }
+ // c.fe holds each effect's own settings: off, mix, hue, bt (follow the beat), bl (beat length), s and e (start and end, seconds)
+ fx(c, tl, o) { for (const [id] of c.fxs || []) { const q = c.fe?.[id] || {}; if (q.off) continue; let a = val(c, 'fx_' + id, tl) / 100; if (q.s > 0) a *= clamp((tl - q.s) * 8, 0, 1); if (q.e > 0) a *= clamp((c.d - q.e - tl) * 8, 0, 1); if (q.bt > 0) a *= 1 - q.bt / 100 + q.bt / 100 * this.pulse(c.s + tl, clamp(q.bl || .35, .05, 2)); if (a > .004) { const v = (c.fv?.[id] ?? 100) / 100, mx = clamp((q.mix ?? 100) / 100, 0, 1), own = mx < .995 || q.hue; let was; if (own) { was = this.r.get(o.w, o.h); this.r.copy(o, was); } o = this.r.effect(id, o, a, tl * v, c.d * v); if (own) o = this.r.mixfx(was, o, mx, (q.hue || 0) / 57.2958); } } for (const [id, a] of animMods(c, tl).fx) o = this.r.effect(id, o, a, tl, c.d); return o; }
  mask(c, tl) { const m = c.mask; return m && m.t ? { mt: m.t, mp: [val(c, 'mx', tl) / 100, -val(c, 'my', tl) / 100, val(c, 'mw', tl) / 100, val(c, 'mh', tl) / 100], mq: [val(c, 'mr', tl) / 57.2958, val(c, 'mf', tl) / 100, m.inv ? 1 : 0], ...(m.t === 7 ? { pt: Float32Array.from({ length: 64 }, (_, i) => { const v = m.pts?.[i]; return v === undefined ? 0 : i % 2 ? .5 - v : v - .5; }), np: Math.min(32, (m.pts?.length || 0) / 2) } : {}) } : { mt: 0 }; }
  // Place a layer into a target. direct = blend straight onto it.
  place(c, t, W, H, cs, target, blend) {
