@@ -3,7 +3,7 @@
 import * as C from './core.js';
 import { S, cs, now, off, commit, place, addMedia, clipOf, sync } from './editor.js';
 import { toast } from './ui.js';
-const AT = 'https://cdn.jsdelivr.net/gh/Emeasoprosper/aurenix-cut@clips-1/clips/';
+const AT = 'https://cdn.jsdelivr.net/gh/Emeasoprosper/aurenix-cut@b8dea44623630a79176f173214482a44db9f43ab/clips/';
 export const REAL = [
  ["smoke", "Smoke puff", "light", "Dan Leuthner", "CC BY 3.0", "https://commons.wikimedia.org/wiki/File:Dust_explosion_demonstration.webm"],
  ["fireburst", "Fire burst", "light", "Dan Leuthner", "CC BY 3.0", "https://commons.wikimedia.org/wiki/File:Dust_explosion_demonstration.webm"],
