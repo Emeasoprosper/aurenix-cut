@@ -48,3 +48,9 @@ Songs, sound effects and pictures come from Openverse, new releases from netlabe
 - `build.mjs` builds everything into `public/`
 
 Free Vercel storage allows about 2,000 device reports a month. Each active device sends at most one a day.
+
+The accurate cutout and captions run on [transformers.js](https://github.com/huggingface/transformers.js) 4.3.2 (Apache 2.0, added by `build.mjs` from npm).
+
+## Made by
+
+Aurenix Cut is made by Emeaso Prosper, Aurenix.

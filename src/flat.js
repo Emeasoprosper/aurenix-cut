@@ -59,8 +59,8 @@ export class Flat {
  }
  mask(t, U, zw, zh, kx, ky) {
   const m = this.get(t.w, t.h), g = m.x, [mx, my, mw, mh] = U.mp, [rot, fe, inv] = U.mq, S = Math.min(zw, zh); g.filter = fe > .005 ? `blur(${(fe * S * .2 * kx).toFixed(1)}px)` : 'none'; g.beginPath(); g.scale(kx, ky);
-  if (U.mt === 7) { for (let i = 0; i < U.np; i++) g[i ? 'lineTo' : 'moveTo']((U.pt[i * 2] + .5) * zw, (.5 - U.pt[i * 2 + 1]) * zh); g.closePath(); }
-  else { g.translate((.5 + mx) * zw, (.5 - my) * zh); g.rotate(rot); const a = mw * zw / 2, b = mh * zh / 2, F = 3 * (zw + zh); if (U.mt === 1) g.rect(-F, -F, 2 * F, F); else if (U.mt === 2) g.rect(-F, -b, 2 * F, 2 * b); else if (U.mt === 3) g.ellipse(0, 0, Math.max(1, a), Math.max(1, b), 0, 0, 7); else if (U.mt === 4) g.rect(-a, -b, 2 * a, 2 * b); else { g.translate(-a, -a); shapePath(g, U.mt === 5 ? 'heart' : 'star', 2 * a, 2 * a); } }
+  if (U.mt === 7) { for (let i = 0; i < U.np; i++) g[i ? 'lineTo' : 'moveTo']((U.pt[i * 2] / U.pw[0] + .5) * zw, (.5 - U.pt[i * 2 + 1] / U.pw[1]) * zh); g.closePath(); }
+  else { g.translate((.5 + mx) * zw, (.5 - my) * zh); g.rotate(rot); const a = mw * zw / 2, b = mh * zh / 2, F = 3 * (zw + zh); if (U.mt === 1) g.rect(-F, -F, 2 * F, F); else if (U.mt === 2) g.rect(-F, -b, 2 * F, 2 * b); else if (U.mt === 3) g.ellipse(0, 0, Math.max(1, a), Math.max(1, b), 0, 0, 7); else if (U.mt === 4) g.roundRect(-a, -b, 2 * a, 2 * b, (U.mc || 0) * Math.min(a, b)); else { g.translate(-a, -a); shapePath(g, U.mt === 5 ? 'heart' : 'star', 2 * a, 2 * a); } }
   g.setTransform(1, 0, 0, 1, 0, 0); g.fill(); g.filter = 'none'; t.x.globalCompositeOperation = inv > .5 ? 'destination-out' : 'destination-in'; t.x.drawImage(m.c, 0, 0); t.x.globalCompositeOperation = 'source-over'; this.on(m); this.put(m);
  }
  copy(s, target, a = 1, blend) { const [x, W, H] = this.on(target); if (!blend) x.clearRect(0, 0, W, H); x.globalAlpha = a; if (blend === 2) x.globalCompositeOperation = 'lighter'; x.drawImage(s.c, 0, 0, W, H); this.on(target); }

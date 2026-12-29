@@ -1,4 +1,4 @@
-import { safe } from './glsafe.js'; import { ls, track } from './ui.js'; import { FX2, TR2, FXLIB } from './fx.js'; import { FX3, REVEAL } from './fx3.js';
+import { safe } from './glsafe.js'; import { ls, track } from './ui.js'; import { FX2, TR2, FXLIB, JOIN } from './fx.js'; import { FX3, REVEAL } from './fx3.js';
 // WebGL2 compositor: every layer, effect, transition and colour tool is drawn here.
 const VS = `#version 300 es
 layout(location=0) in vec2 q;uniform mat4 M;uniform bool full;out vec2 v;
@@ -220,14 +220,14 @@ void main(){vec2 u=mix(crop.xy,crop.zw,mix(v,1.-v,flip));
  #endif
  vec2 w=v-.5;q*=1.-vig*2.2*dot(w,w);q+=(h2(v*913.+fract(t)*17.)-.5)*grain*.35;
  o=vec4(clamp(q,0.,1.)*c.a,c.a);}`;
-const LAYER = HEAD + `uniform int mt;uniform vec4 mp;uniform vec3 mq;uniform vec2 pt[32];uniform int np;uniform vec2 sz;uniform float rad,dk;
+const LAYER = HEAD + `uniform int mt;uniform vec4 mp;uniform vec3 mq;uniform vec2 pt[32];uniform int np;uniform vec2 sz;uniform float rad,dk,mc;
 float box(vec2 p,vec2 b,float r){vec2 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
 float poly(vec2 p){float d=1e9,s=1.;for(int i=0,j=np-1;i<np;j=i,i++){vec2 e=pt[j]-pt[i],w=p-pt[i];vec2 b=w-e*clamp(dot(w,e)/max(dot(e,e),1e-9),0.,1.);d=min(d,dot(b,b));bvec3 c=bvec3(p.y>=pt[i].y,p.y<pt[j].y,e.x*w.y>e.y*w.x);if(all(c)||all(not(c)))s=-s;}return s*sqrt(d);}
 float star(vec2 p,float r){float an=.628318,en=.95;vec2 acs=vec2(cos(an),sin(an)),ecs=vec2(cos(en),sin(en));float bn=mod(atan(p.x,p.y),2.*an)-an;p=length(p)*vec2(cos(bn),abs(sin(bn)));p-=r*acs;p+=ecs*clamp(-dot(p,ecs),0.,r*acs.y/ecs.y);return length(p)*sign(p.x);}
 void main(){vec4 c=texture(S,v);float m=1.;
  if(rad>0.){float d=box((v-.5)*sz,sz*.5,rad*min(sz.x,sz.y)*.5);m*=smoothstep(1.,-1.,d);}
  if(mt>0){float s=max(min(sz.x,sz.y),1.);vec2 p=(v-.5-mp.xy)*sz/s;p=rt(mq.x)*p;float d=0.,fe=mq.y*.35+.003;vec2 b=mp.zw*sz/s*.5;
-  if(mt==1)d=-p.y;else if(mt==2)d=abs(p.y)-b.y;else if(mt==3){float k=length(p/max(b,1e-3));d=(k-1.)*min(b.x,b.y);}else if(mt==4)d=box(p,b,.0);
+  if(mt==1)d=-p.y;else if(mt==2)d=abs(p.y)-b.y;else if(mt==3){float k=length(p/max(b,1e-3));d=(k-1.)*min(b.x,b.y);}else if(mt==4)d=box(p,b,mc*min(b.x,b.y));
   else if(mt==5){vec2 h=p/max(b.x,.01)*1.1;h.y+=.15;h.y-=sqrt(abs(h.x))*.55;d=(length(h)-.95)*b.x*.8;}else if(mt==6)d=star(p,b.x);else if(mt==7&&np>2){d=poly((v-.5)*sz/s);}
   float k=smoothstep(fe,-fe,d);m*=mq.z>.5?1.-k:k;}
  o=c*m*a;o.rgb*=1.-dk;}`;
@@ -239,6 +239,7 @@ void main(){vec4 s=texture(S,v),b=texture(B,v);if(xm>0){vec4 x=texture(X,v);floa
 export const BLENDS = ['Normal','Multiply','Screen','Overlay','Darken','Lighten','Add','Difference','Exclusion','Hard light','Soft light','Colour dodge','Colour burn','Subtract','Colour'];
 export const MASKS = ['None','Line','Mirror','Circle','Rectangle','Heart','Star','Pen'];
 const COPY = HEAD + 'void main(){o=texture(S,v)*a;}';
+for (const k in EFFECTS) { const g = JOIN[EFFECTS[k][1]]; if (g) EFFECTS[k] = [EFFECTS[k][0], g, ...EFFECTS[k].slice(2)]; }
 const hex = h => { const n = parseInt((h || '#000000').slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 export { hex };
 // Some computers refuse the fast graphics chip but allow the ordinary one

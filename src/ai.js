@@ -33,6 +33,7 @@ export async function sceneCuts(c, prog) { let p; const d = []; await walk(c, 48
 let wk, rest; const jobs = new Map(); let jn = 0;
 // Speech models are big. Give the memory back soon after the last job; the download stays saved.
 const idle = () => { clearTimeout(rest); rest = setTimeout(() => { if (!jobs.size && wk) { wk.terminate(); wk = null; } }, 8000); };
+export const preload = (what, prog) => job({ do: 'load', what }, prog);
 function job(msg, prog, tr = []) { if (!wk) { wk = new Worker('/speech.js', { type: 'module' }); wk.onmessage = ({ data: d }) => { const j = jobs.get(d.id); if (!j) return; if (d.p !== undefined) j.prog?.(d.p, d.s); else { jobs.delete(d.id); d.err ? j.no(new Error(d.err)) : j.ok(d.r); if (!jobs.size) idle(); } }; wk.onerror = e => { e.preventDefault(); jobs.forEach(j => j.no(new Error('This tool needs internet the first time. Check your data and try again.'))); jobs.clear(); wk = null; }; } clearTimeout(rest); return new Promise((ok, no) => { const id = ++jn; jobs.set(id, { ok, no, prog }); wk.postMessage({ id, ...msg }, tr); }); }
 export const matteJob = (px, w, h, kind, size, prog) => job({ do: 'matte', px, w, h, kind, size }, prog, [px]);
 export async function captions(buf, lang, big, prog) { const o = new OfflineAudioContext(1, Math.ceil(buf.duration * 16000), 16000), s = o.createBufferSource(); s.buffer = buf; s.connect(o.destination); s.start(); const a = (await o.startRendering()).getChannelData(0).slice(); return job({ do: 'asr', a, lang, big }, prog, [a.buffer]); }

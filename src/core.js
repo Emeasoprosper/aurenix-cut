@@ -4,7 +4,7 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const DEF = { x: 0, y: 0, scale: 100, sx: 100, sy: 100, rot: 0, rx: 0, ry: 0, z: 0, ax: 0, ay: 0, op: 100, vol: 100, rad: 0,
  whi: 0, blk: 0, dhz: 0, gam: 0, gr: 0, gg: 0, gb: 0, cla: 0, bri: 0, con: 0, sat: 0, exp: 0, temp: 0, tint: 0, hue: 0, hi: 0, sh: 0, fade: 0, vib: 0, sr: 0, sg: 0, sb: 0, hr: 0, hg: 0, hb: 0, sharp: 0, vig: 0, grain: 0, fs: 100,
- mx: 0, my: 0, mw: 60, mh: 60, mr: 0, mf: 5, trim: 100, reveal: 100 };
+ mx: 0, my: 0, mw: 60, mh: 60, mr: 0, mf: 5, trim: 100, reveal: 100, q0x: 0, q0y: 0, q1x: 0, q1y: 0, q2x: 0, q2y: 0, q3x: 0, q3y: 0, mc: 0 };
 const bz = (x1, y1, x2, y2) => x => { let u = x; for (let i = 0; i < 8; i++) { const v = 1 - u, X = 3 * v * v * u * x1 + 3 * v * u * u * x2 + u * u * u - x, d = 3 * v * v * x1 + 6 * v * u * (x2 - x1) + 3 * u * u * (1 - x2); if (Math.abs(X) < 1e-4 || !d) break; u = clamp(u - X / d, 0, 1); } const v = 1 - u; return 3 * v * v * u * y1 + 3 * v * u * u * y2 + u * u * u; };
 const bounce = x => { const n = 7.5625, d = 2.75; return x < 1 / d ? n * x * x : x < 2 / d ? n * (x -= 1.5 / d) * x + .75 : x < 2.5 / d ? n * (x -= 2.25 / d) * x + .9375 : n * (x -= 2.625 / d) * x + .984375; };
 export const EASE = { linear: x => x, ease: bz(.33, 0, .67, 1), in: bz(.55, 0, 1, .45), out: bz(0, .55, .45, 1), snap: bz(.9, 0, .1, 1), over: bz(.34, 1.56, .64, 1), bounce, elastic: x => x <= 0 ? 0 : x >= 1 ? 1 : 2 ** (-10 * x) * Math.sin((x * 10 - .75) * 2.0944) + 1, hold: x => x < 1 ? 0 : 1 };
@@ -52,6 +52,11 @@ export function val(c, k, t) {
  return v;
 }
 export function setKf(c, k, t, v, e) { c.k ||= {}; const a = c.k[k] ||= []; t = Math.round(t * 1000) / 1000; const i = a.findIndex(x => Math.abs(x[0] - t) < .02); if (i >= 0) a[i] = [a[i][0], v, e || a[i][2]]; else { a.push([t, v, e || 'ease']); a.sort((x, y) => x[0] - y[0]); } }
+// The four corners of a rectangle mask, in the clip's own size (0 to 1, y down): top left, top right, bottom right, bottom left.
+// Each corner can be pulled away from the plain rectangle by q0x..q3y, given in percent of the clip.
+export const QK = [0, 1, 2, 3].flatMap(i => [`q${i}x`, `q${i}y`]);
+export const freeCorners = (c, t) => QK.some(k => c.k?.[k]?.length || c.p[k] || c.ex?.[k]) && QK.some(k => Math.abs(val(c, k, t)) > .02);
+export function quad(c, t, g) { const v = k => val(c, k, t), a = v('mw') / 200 * g.w, b = v('mh') / 200 * g.h, r = v('mr') / 57.2958, cs = Math.cos(r), sn = Math.sin(r); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y], i) => { const X = x * a + v(`q${i}x`) / 100 * g.w, Y = y * b + v(`q${i}y`) / 100 * g.h; return [.5 + (v('mx') / 100 * g.w + X * cs + Y * sn) / g.w, .5 + (v('my') / 100 * g.h - X * sn + Y * cs) / g.h]; }); }
 // ---- speed curves ----
 export const CURVES = { montage: ['Montage', [1, 1, 4, 4, .5, .5, 1]], hero: ['Hero', [1, 3, .4, .4, 3, 1, 1]], bullet: ['Bullet', [5, 5, .4, .4, .4, 5, 5]], jump: ['Jump cut', [1, 1, 6, 6, 6, 1, 1]], flashin: ['Flash in', [6, 5, 2, 1, 1, 1, 1]], flashout: ['Flash out', [1, 1, 1, 1, 2, 5, 6]] };
 const N = 120;
