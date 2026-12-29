@@ -35,6 +35,7 @@ Songs, sound effects and pictures come from Openverse, new releases from netlabe
 
 ## Folders
 
+- `clips/` real filmed clips and their credits, listed in `src/real.js`
 - `src/enhance.js` quality enhancer. `src/recipes.js` one-tap edits. `src/fx3.js` reveals, whole-clip moves and edit effects
 - `src/matte.js` accurate cutout. `src/phonk.js` phonk and funk music
 
