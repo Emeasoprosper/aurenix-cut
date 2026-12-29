@@ -1,6 +1,6 @@
 // Frame building, live preview, and frame-accurate export.
 import { Input, BlobSource, ALL_FORMATS, CanvasSink, Output, Mp4OutputFormat, WebMOutputFormat, MovOutputFormat, BufferTarget, StreamTarget, CanvasSource, AudioBufferSource, canEncodeVideo, canEncodeAudio } from 'mediabunny';
-import { Renderer, FILTERS, GK, hex, BLENDS } from './gl.js';
+import { Flat } from './flat.js'; import { Renderer, hasChip, FILTERS, GK, hex, BLENDS } from './gl.js';
 import * as MG from './mg.js';
 import { db, val, animMods, srcTime, rateAt, total, clamp, layout, noise1 } from './core.js';
 import * as D from './draw.js';
@@ -13,9 +13,9 @@ export const mediaNow = id => media.get(id);
 const mul = (a, b) => a.multiply(b);
 export class Engine {
  constructor(canvas) { this.cv = canvas; this.cx = canvas.getContext('2d'); this.vids = new Map(); this.playing = false; this.t = 0; this.q = 1; this.gpu(); }
- off() { this.gone = true; this.r.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+ off() { this.gone = true; this.r.bye = 1; this.r.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
  // The phone can take the graphics chip back when memory is low. If it does not return by itself, start a fresh one.
- gpu() { const gc = document.createElement('canvas'), r = new Renderer(gc); this.gc = gc; this.r = r; this.lost = false; gc.addEventListener('webglcontextlost', e => { e.preventDefault(); if (this.gc !== gc || this.gone) return; this.lost = true; this.revived = (this.revived || 0) + 1; setTimeout(() => { if (this.gc === gc && this.lost) this.regain(); }, 1200); }); gc.addEventListener('webglcontextrestored', () => { if (this.gc !== gc) return; this.r.init(); this.lost = false; this.draw(); }); }
+ gpu() { const gc = document.createElement('canvas'), r = hasChip() ? new Renderer(gc) : new Flat(gc); this.gc = gc; this.r = r; this.lost = false; gc.addEventListener('webglcontextlost', e => { e.preventDefault(); if (this.gc !== gc || this.gone) return; this.lost = true; this.revived = (this.revived || 0) + 1; setTimeout(() => { if (this.gc === gc && this.lost) this.regain(); }, 1200); }); gc.addEventListener('webglcontextrestored', () => { if (this.gc !== gc) return; this.r.init(); this.lost = false; this.draw(); }); }
  regain() { if (this.gone) return; const old = this.gc; try { this.gpu(); old.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); this.draw(); } catch { this.lost = true; setTimeout(() => { if (this.lost) this.regain(); }, 2500); } }
  set(p) { this.p = p; layout(p.clips); this.dur = total(p.clips); this.size(); }
  size(h) { const p = this.p, s = h ? h / Math.min(p.w, p.h) : Math.min(1, (this.max || 720) / Math.min(p.w, p.h)); this.cv.width = Math.round(p.w * s / 2) * 2; this.cv.height = Math.round(p.h * s / 2) * 2; }
@@ -95,7 +95,7 @@ export class Engine {
  // Only the final canvas gets boxed in, so a spare surface would look fine.
  boxed() { const r = this.r, gl = r.gl, q = r.get(8, 8), px = new Uint8Array(4), at = (x, c) => { r.clear(q, c); r.copy(q, null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(gl.drawingBufferWidth - 1, gl.drawingBufferHeight - 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return px[x] > 200; }; const bad = !(at(0, [1, 0, 0]) && at(2, [0, 0, 1])); r.put(q); return bad; }
  render(t, again) { if (this.lost || !this.p) return; if (this.r.gl.isContextLost()) return; const a = this.comp(this.p.clips, t, this.p.w, this.p.h, this.p.bg); const { gc, cv } = this; if (gc.width !== cv.width || gc.height !== cv.height) { gc.width = cv.width; gc.height = cv.height; }
-  if (AI.n !== this.ran && !again) { this.ran = AI.n; if (this.boxed() && !this.r.gl.isContextLost()) { this.unboxed = (this.unboxed || 0) + 1; this.gpu(); gc.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); dispatchEvent(new Event('freshgpu')); return this.render(t, 1); } }
+  if (AI.n !== this.ran && !again) { this.ran = AI.n; if (!this.r.flat && this.boxed() && !this.r.gl.isContextLost()) { this.unboxed = (this.unboxed || 0) + 1; this.r.bye = 1; this.gpu(); gc.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext(); dispatchEvent(new Event('freshgpu')); return this.render(t, 1); } }
   this.r.clear(null); this.r.copy(a, null); this.r.put(a); this.r.blit(this.cx, cv.width, cv.height); }
  draw() { if (!this.p || this.exp) return; if (!this.playing) { const k = new Set(); this.sync(this.p.clips, this.t, k); this.trim(k); } this.render(Math.min(this.t, Math.max(0, this.dur - .001))); this.onframe?.(); }
  seek(t) { this.t = clamp(t, 0, this.dur || 0); if (this.playing) { this.stopAudio(); this.startAudio(); } else this.later(); }

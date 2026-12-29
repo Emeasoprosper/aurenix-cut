@@ -1,4 +1,4 @@
-import { FX2, TR2, FXLIB } from './fx.js'; import { FX3, REVEAL } from './fx3.js';
+import { safe } from './glsafe.js'; import { ls, track } from './ui.js'; import { FX2, TR2, FXLIB } from './fx.js'; import { FX3, REVEAL } from './fx3.js';
 // WebGL2 compositor: every layer, effect, transition and colour tool is drawn here.
 const VS = `#version 300 es
 layout(location=0) in vec2 q;uniform mat4 M;uniform bool full;out vec2 v;
@@ -146,7 +146,7 @@ uniform vec3 kc;uniform vec3 kp;uniform vec4 kb;
 #ifdef SEG
 uniform sampler2D G;uniform vec4 segc;uniform vec4 segl;uniform float segm;uniform vec3 segk;
 // Read the mask through the picture: neighbours of the same colour count more, so the cut follows the real edge even when the mask is small
-float sgm(vec2 u){vec2 e=1./vec2(textureSize(G,0));vec3 c0=TS(u).rgb;float s=0.,w=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 q=clamp(u+vec2(i,j)*e*1.1,0.,1.);vec3 d=TS(q).rgb-c0;float k=exp(-dot(d,d)*38.)*(i==0&&j==0?1.6:1.);s+=k*texture(G,q).r;w+=k;}return s/w;}
+float sgm(vec2 u){vec2 e=1./vec2(textureSize(G,0));vec3 c0=TS(u).rgb;float s=0.,w=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 q=clamp(u+vec2(float(i),float(j))*e*1.1,0.,1.);vec3 d=TS(q).rgb-c0;float k=exp(-dot(d,d)*38.)*(i==0&&j==0?1.6:1.);s+=k*texture(G,q).r;w+=k;}return s/w;}
 #endif
 #if defined(HSL)||defined(SWAP)
 vec3 toH(vec3 c){vec4 K=vec4(0,-1./3.,2./3.,-1),p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g)),q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);return vec3(abs(q.z+(q.w-q.y)/(6.*d+1e-6)),d/(q.x+1e-6),q.x);}
@@ -241,12 +241,18 @@ export const MASKS = ['None','Line','Mirror','Circle','Rectangle','Heart','Star'
 const COPY = HEAD + 'void main(){o=texture(S,v)*a;}';
 const hex = h => { const n = parseInt((h || '#000000').slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
 export { hex };
+// Some computers refuse the fast graphics chip but allow the ordinary one
+let BAD = ls.get('ac-badfx', {}); const get2 = c => { const o = { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }; return c.getContext('webgl2', { ...o, powerPreference: 'high-performance' }) || c.getContext('webgl2', { ...o, powerPreference: 'low-power' }) || c.getContext('webgl2', o); };
+let chip; // Is there a graphics chip we can use? Asked again until there is one, because it can come back.
+export const hasChip = () => { if (chip) return true; const c = document.createElement('canvas'); c.width = c.height = 2; const g = get2(c); if (!g) return false; g.getExtension('WEBGL_lose_context')?.loseContext(); return chip = true; };
 export class Renderer {
  constructor(canvas) {
   this.canvas = canvas;
-  const gl = this.gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, powerPreference: 'high-performance' });
-  if (!gl) throw new Error('This device has no WebGL2 support');
+  const gl = this.gl = get2(canvas);
+  if (!gl) throw new Error('No graphics chip');
   this.init();
+  // If the graphics chip goes down twice right after the same effect starts, leave that effect out from then on
+  canvas.addEventListener('webglcontextlost', () => { if (this.bye || !/^(fx|tr)/.test(this.fresh || '') || performance.now() - this.freshAt > 1500) return; const b = ls.get('ac-badfx', {}); b[this.fresh] = (b[this.fresh] || 0) + 1; ls.set('ac-badfx', b); BAD = b; track.err('Graphics stopped at ' + this.fresh); });
  }
  init() {
   const gl = this.gl; this.progs = {}; this.free = []; this.tex = new Map();
@@ -256,9 +262,9 @@ export class Renderer {
   gl.disable(gl.DEPTH_TEST); this.blank = this.mk(1, 1); this.inv = this.probe();
  }
  prog(key, src) {
-  let p = this.progs[key]; if (p) return p;
+  let p = this.progs[key]; if (p) return p; this.fresh = key; this.freshAt = performance.now();
   const gl = this.gl, mk = (ty, s) => { const x = gl.createShader(ty); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(key, gl.getShaderInfoLog(x)); return x; };
-  const g = gl.createProgram(); gl.attachShader(g, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(g, mk(gl.FRAGMENT_SHADER, src)); gl.linkProgram(g);
+  const g = gl.createProgram(); gl.attachShader(g, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(g, mk(gl.FRAGMENT_SHADER, safe(src))); gl.linkProgram(g);
   return this.progs[key] = { g, u: {} };
  }
  loc(p, n) { return n in p.u ? p.u[n] : (p.u[n] = this.gl.getUniformLocation(p.g, n)); }
@@ -319,8 +325,8 @@ export class Renderer {
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.activeTexture(gl.TEXTURE0);
  }
  source(s, w, h, d, U) { const r = this.get(w, h); this.pass('src' + d.join(), SRC.replace('\n', '\n' + d.map(x => `#define ${x}\n`).join('')), r, { S: s, px: [1 / s.w, 1 / s.h], asp: s.w / s.h, ori: s.up ? s.ori?.[s.kind] || TOPDOWN : NOFLIP, ...U }); return r; }
- effect(id, s, amt, t, dd = 3) { const e = EFFECTS[id] || REVEAL[id]; if (!e) return s; const r = this.get(s.w, s.h); this.pass('fx' + id, FXH + `void main(){${e[2]}}`, r, { S: s, t, dd, a: amt, asp: s.w / s.h, px: [1 / s.w, 1 / s.h] }); this.put(s); return r; }
- trans(id, A, B, p, t) { const e = TRANS[id] || TRANS.dissolve, r = this.get(A.w, A.h); this.pass('tr' + id, TRH + `void main(){${e[2]}}`, r, { S: A, B, p, t, asp: A.w / A.h, px: [1 / A.w, 1 / A.h] }); return r; }
+ effect(id, s, amt, t, dd = 3) { const e = EFFECTS[id] || REVEAL[id]; if (!e || BAD['fx' + id] > 1) return s; const r = this.get(s.w, s.h); this.pass('fx' + id, FXH + `void main(){${e[2]}}`, r, { S: s, t, dd, a: amt, asp: s.w / s.h, px: [1 / s.w, 1 / s.h] }); this.put(s); return r; }
+ trans(id, A, B, p, t) { if (!TRANS[id] || BAD['tr' + id] > 1) id = 'dissolve'; const e = TRANS[id], r = this.get(A.w, A.h); this.pass('tr' + id, TRH + `void main(){${e[2]}}`, r, { S: A, B, p, t, asp: A.w / A.h, px: [1 / A.w, 1 / A.h] }); return r; }
  layer(s, target, U, blend = 1) { this.pass('layer', LAYER, target, { S: s, ...U }, blend); }
  copy(s, target, a = 1, blend) { this.pass('copy', COPY, target, { S: s, a }, blend); }
  comp(s, back, bm, X, xm) { const r = this.get(back.w, back.h); this.pass('comp', COMP, r, { S: s, B: back, bm, X: X || this.blank, xm: xm || 0 }); this.put(back); return r; }

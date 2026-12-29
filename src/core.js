@@ -112,7 +112,7 @@ const tx = async (s, m, f) => { const d = await open(); return new Promise((ok, 
 export const db = { get: (s, k) => tx(s, 'readonly', o => o.get(k)), put: (s, k, v) => tx(s, 'readwrite', o => o.put(v, k)), del: (s, k) => tx(s, 'readwrite', o => o.delete(k)), all: s => tx(s, 'readonly', o => o.getAll()), keys: s => tx(s, 'readonly', o => o.getAllKeys()) };
 export const flat = cs => cs.flatMap(c => c.type === 'comp' ? [c, ...flat(c.clips)] : [c]);
 // Media used by a project: clips, fonts and LUTs
-export const mediaIds = p => [...new Set(flat(p.clips).flatMap(c => [c.m, c.lut, c.tx?.fontM, c.seg?.k]).filter(Boolean))];
+export const mediaIds = p => [...new Set([...flat(p.clips).flatMap(c => [c.m, c.lut, c.tx?.fontM, c.seg?.k]).filter(Boolean), ...(p.bin || [])])];
 // One file that carries the project and all of its media between phone and computer
 export async function pack(p) { const ms = (await Promise.all(mediaIds(p).map(i => db.get('media', i)))).filter(Boolean); const head = new TextEncoder().encode(JSON.stringify({ app: 'aurenix-cut', p, m: ms.map(({ blob, ...r }) => ({ ...r, size: blob.size, mime: blob.type })) })); return new Blob([new Uint32Array([0x54554341, head.length]), head, ...ms.map(m => m.blob)], { type: 'application/octet-stream' }); }
 export async function unpack(f) {
